@@ -139,10 +139,10 @@
              ("WAIT" . "#FFAA00")
              ("KILL" . (:foreground "white" :background "#4d4d4d" :weight bold))
              ("DONE" . "#008080")))
-          (setq org-directory "/ssh:org.pirackr.xyz:/data/org/")
+          (setq org-directory "${config.modules.emacs.orgDirectory}")
           (setq org-agenda-files (list org-directory))
-          (setq org-refile-targets '((org-agenda-files :maxlevel . 2)))
-          (setq org-roam-directory "/ssh:org.pirackr.xyz:/data/org-roam")
+          (setq org-refile-targets '((org-agenda-files :maxlevel . 3)))
+          (setq org-roam-directory "${config.modules.emacs.orgRoamDirectory}")
 
           (setq org-outline-path-complete-in-steps nil)         ; Refile in a single go
           (setq org-refile-use-outline-path t)

@@ -15,6 +15,16 @@
 
   options.modules.emacs = {
     enable = lib.mkEnableOption "Emacs configuration";
+    orgDirectory = lib.mkOption {
+      type = lib.types.str;
+      default = "/ssh:org.pirackr.xyz:/data/org/";
+      description = "Org directory used by Emacs org-mode.";
+    };
+    orgRoamDirectory = lib.mkOption {
+      type = lib.types.str;
+      default = "/ssh:org.pirackr.xyz:/data/org-roam";
+      description = "Org-roam directory used by Emacs.";
+    };
   };
 
   config = lib.mkIf config.modules.emacs.enable {
