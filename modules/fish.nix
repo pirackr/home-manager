@@ -17,6 +17,7 @@
         ccusage = "npx ccusage";
         claude = "npx @anthropic-ai/claude-code";
         codex = "npx  @openai/codex";
+        pi = "npx  @mariozechner/pi-coding-agent";
         opencode = "npx  opencode-ai@latest";
         openspec = "npx @fission-ai/openspec";
         devcontainer = "npx @devcontainers/cli";
