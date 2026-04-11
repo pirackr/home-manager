@@ -141,6 +141,26 @@
              ("WAIT" . "#FFAA00")
              ("KILL" . (:foreground "white" :background "#4d4d4d" :weight bold))
              ("DONE" . "#008080")))
+          (defun my/org-agenda-format-date-today (_date)
+            "Show a custom title for the single-day Today agenda block."
+            "󰃰 Today")
+
+          (defun my/org-agenda-cmp-today (a b)
+            "Sort today items as WIP, TODO, then completed states."
+            (let* ((rank (lambda (s)
+                           (cond
+                            ((string-match-p "\\bWIP\\b" s) 0)
+                            ((string-match-p "\\bTODO\\b" s) 1)
+                            ((string-match-p "\\bDONE\\b" s) 2)
+                            ((string-match-p "\\bKILL\\b" s) 3)
+                            (t 4))))
+                   (ra (funcall rank a))
+                   (rb (funcall rank b)))
+              (cond
+               ((< ra rb) -1)
+               ((> ra rb) 1)
+               (t nil))))
+
           (setq org-directory
                 (let ((path "${config.modules.emacs.orgDirectory}"))
                   (if (string-prefix-p "~/" path)
@@ -152,6 +172,16 @@
                   (todo . " %i %-30:c")
                   (tags . " %i %-30:c")
                   (search . " %i %-30:c")))
+          (setq org-agenda-block-separator ?-)
+          (setq org-agenda-compact-blocks t)
+          (setq org-agenda-current-time-string " now " )
+          (setq org-agenda-time-grid
+                '((daily today require-timed)
+                  (800 1000 1200 1400 1600 1800 2000)
+                  "......"
+                  "----------------"))
+          (setq org-agenda-skip-deadline-prewarning-if-scheduled t)
+          (setq org-agenda-tags-column 0)
           (setq org-agenda-files
                 (list org-directory
                       (expand-file-name "projects" org-directory)))
@@ -166,22 +196,24 @@
           (setq org-refile-use-outline-path t)
 
           (setq org-agenda-custom-commands `((" " "Agenda"
-                                            ((agenda "Today"
-                                                     ((org-agenda-overriding-header "Today")
-                                                      (org-agenda-span 'day)
-                                                      (org-agenda-start-day "-0d")
-                                                      (org-agenda-skip-deadline-prewarning-if-scheduled t))
-                                                     )
+                                             ((agenda "Today"
+                                                      ((org-agenda-span 'day)
+                                                        (org-agenda-start-day "-0d")
+                                                        (org-agenda-format-date 'my/org-agenda-format-date-today)
+                                                        (org-agenda-cmp-user-defined 'my/org-agenda-cmp-today)
+                                                        (org-agenda-sorting-strategy '(user-defined-up category-up time-up priority-down))
+                                                        (org-agenda-skip-deadline-prewarning-if-scheduled t))
+                                                       )
                                              (todo "PROJ"
-                                                   ((org-agenda-overriding-header "Projects")))
+                                                     ((org-agenda-overriding-header "󰉋 Projects")))
                                              (todo "WIP"
-                                                   ((org-agenda-overriding-header "WIP")))
-                                            (agenda "SOON"
-                                                     ((org-agenda-overriding-header "Next 5 days")
-                                                      (org-agenda-start-day "+1d")
-                                                      (org-agenda-span 5)
-                                                      ))
-                                             ))))
+                                                     ((org-agenda-overriding-header "󰏖 WIP")))
+                                             (agenda "SOON"
+                                                      ((org-agenda-overriding-header "󰔟 Next 5 days")
+                                                        (org-agenda-start-day "+1d")
+                                                        (org-agenda-span 5)
+                                                        ))
+                                              ))))
         '';
       };
 
