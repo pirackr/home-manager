@@ -21,6 +21,8 @@
         package = epkgs: epkgs.emacs; # Built-in package
         config = ''
           ;; Configure project.el settings
+          (add-to-list 'project-vc-extra-root-markers ".project")
+
           (setq project-switch-commands
                 '((project-find-file "Find file")
                   (project-find-regexp "Find regexp")
@@ -139,10 +141,26 @@
              ("WAIT" . "#FFAA00")
              ("KILL" . (:foreground "white" :background "#4d4d4d" :weight bold))
              ("DONE" . "#008080")))
-          (setq org-directory "${config.modules.emacs.orgDirectory}")
-          (setq org-agenda-files (list org-directory))
+          (setq org-directory
+                (let ((path "${config.modules.emacs.orgDirectory}"))
+                  (if (string-prefix-p "~/" path)
+                      (expand-file-name path)
+                    path)))
+          ;; Give agenda entries more room to display longer category/file names.
+          (setq org-agenda-prefix-format
+                '((agenda . " %i %-30:c%?-12t% s")
+                  (todo . " %i %-30:c")
+                  (tags . " %i %-30:c")
+                  (search . " %i %-30:c")))
+          (setq org-agenda-files
+                (list org-directory
+                      (expand-file-name "projects" org-directory)))
           (setq org-refile-targets '((org-agenda-files :maxlevel . 3)))
-          (setq org-roam-directory "${config.modules.emacs.orgRoamDirectory}")
+          (setq org-roam-directory
+                (let ((path "${config.modules.emacs.orgRoamDirectory}"))
+                  (if (string-prefix-p "~/" path)
+                      (expand-file-name path)
+                    path)))
 
           (setq org-outline-path-complete-in-steps nil)         ; Refile in a single go
           (setq org-refile-use-outline-path t)
