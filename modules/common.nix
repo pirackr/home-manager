@@ -37,7 +37,7 @@ in
   # during local builds.
   home.packages =
     (map dontCheck [
-      pkgs.neofetch
+      pkgs.fastfetch
       pkgs.nix-prefetch-github
       pkgs.nixpkgs-fmt
       pkgs.curl
@@ -87,6 +87,8 @@ in
       pkgs.tree
       pkgs.podman
       pkgs.duckdb
+      pkgs.rclone
+      pkgs.gitbutler 
     ])
     ++ lib.optionals pkgs.stdenv.isLinux (map dontCheck [
       pkgs.firefox
