@@ -130,36 +130,80 @@
               (?C . shadow)))
 
           (setq org-todo-keywords '
-                ((sequence "TODO(t)" "PROJ(p)" "WIP(w)" "WAIT(a)" "BLOCK(b)"
+                ((sequence "TODO(t)" "NEXT(n)" "PROJ(p)" "WIP(w)" "WAIT(a)" "MAYBE(m)" "BLOCK(b)"
                            "|"
                            "DONE(d/!)" "KILL(k/!)")))
+          (setq org-log-done 'time)
+
+          (defun my/org-set-started-when-wip ()
+            "Set STARTED when an entry enters WIP for the first time."
+            (when (and (string= org-state "WIP")
+                       (not (org-entry-get nil "STARTED")))
+              (org-entry-put nil "STARTED" (format-time-string "[%Y-%m-%d %a %H:%M]"))))
+          (add-hook 'org-after-todo-state-change-hook #'my/org-set-started-when-wip)
 
           (setq org-todo-keyword-faces
             '(("TODO" . (:foreground "#ff39a3" :weight bold))
+             ("NEXT" . (:foreground "#89B4FA" :weight bold))
              ("PROJ" . "#56CB7D")
              ("WIP" . "#E35DBF")
              ("WAIT" . "#FFAA00")
+             ("MAYBE" . "#CBA6F7")
              ("KILL" . (:foreground "white" :background "#4d4d4d" :weight bold))
              ("DONE" . "#008080")))
           (defun my/org-agenda-format-date-today (_date)
             "Show a custom title for the single-day Today agenda block."
             "󰃰 Today")
 
-          (defun my/org-agenda-cmp-today (a b)
-            "Sort today items as WIP, TODO, then completed states."
-            (let* ((rank (lambda (s)
-                           (cond
-                            ((string-match-p "\\bWIP\\b" s) 0)
-                            ((string-match-p "\\bTODO\\b" s) 1)
-                            ((string-match-p "\\bDONE\\b" s) 2)
-                            ((string-match-p "\\bKILL\\b" s) 3)
-                            (t 4))))
-                   (ra (funcall rank a))
-                   (rb (funcall rank b)))
-              (cond
-               ((< ra rb) -1)
-               ((> ra rb) 1)
-               (t nil))))
+          (defun my/org-agenda-skip-unless-today-active-todo ()
+            "Skip entries that are not TODO, NEXT, or WIP."
+            (unless (member (org-get-todo-state) '("TODO" "NEXT" "WIP"))
+              (save-restriction
+                (widen)
+                (or (outline-next-heading) (point-max)))))
+
+          (defun my/org-closed-today-p ()
+            "Return non-nil when the current entry was closed today."
+            (when-let ((closed (org-entry-get (point) "CLOSED")))
+              (string= (format-time-string "%Y-%m-%d" (org-time-string-to-time closed))
+                       (format-time-string "%Y-%m-%d"))))
+
+          (defun my/org-agenda-skip-unless-done-closed-today ()
+            "Skip entries that are not DONE entries closed today."
+            (unless (and (string= (org-get-todo-state) "DONE")
+                         (my/org-closed-today-p))
+              (save-restriction
+                (widen)
+                (or (outline-next-heading) (point-max)))))
+
+          (defun my/org-agenda-entry-timestamp ()
+            "Return the current entry's scheduled/deadline date and type."
+            (let ((deadline (org-entry-get (point) "DEADLINE"))
+                  (scheduled (org-entry-get (point) "SCHEDULED")))
+              (when-let ((timestamp (or deadline scheduled)))
+                (format "%s %-9s"
+                        (format-time-string "%Y-%m-%d" (org-time-string-to-time timestamp))
+                        (if deadline "DEADLINE" "SCHEDULED")))))
+
+          (defun my/org-agenda-skip-unless-upcoming ()
+            "Skip entries that are not unfinished upcoming scheduled tasks or deadlines."
+            (let* ((state (org-get-todo-state))
+                   (deadline (org-entry-get (point) "DEADLINE"))
+                   (scheduled (org-entry-get (point) "SCHEDULED"))
+                   (timestamp (or deadline scheduled))
+                   (time (and timestamp (org-time-string-to-time timestamp)))
+                   (now (decode-time (current-time)))
+                   (today-start (encode-time 0 0 0 (decoded-time-day now) (decoded-time-month now) (decoded-time-year now)))
+                   (start (if deadline today-start (time-add today-start (days-to-time 1))))
+                   (end (time-add today-start (days-to-time 6))))
+              (unless (and state
+                           (member state org-not-done-keywords)
+                           time
+                           (not (time-less-p time start))
+                           (time-less-p time end))
+                (save-restriction
+                  (widen)
+                  (or (outline-next-heading) (point-max))))))
 
           (setq org-directory
                 (let ((path "${config.modules.emacs.orgDirectory}"))
@@ -173,7 +217,7 @@
                   (tags . " %i %-30:c")
                   (search . " %i %-30:c")))
           (setq org-agenda-block-separator ?-)
-          (setq org-agenda-compact-blocks t)
+          (setq org-agenda-compact-blocks nil)
           (setq org-agenda-current-time-string " now " )
           (setq org-agenda-time-grid
                 '((daily today require-timed)
@@ -200,21 +244,37 @@
                                                       ((org-agenda-span 'day)
                                                         (org-agenda-start-day "-0d")
                                                         (org-agenda-format-date 'my/org-agenda-format-date-today)
-                                                        (org-agenda-cmp-user-defined 'my/org-agenda-cmp-today)
-                                                        (org-agenda-sorting-strategy '(user-defined-up category-up time-up priority-down))
+                                                        (org-agenda-entry-types '(:timestamp :sexp :scheduled))
+                                                        (org-agenda-skip-function 'my/org-agenda-skip-unless-today-active-todo)
+                                                        (org-agenda-sorting-strategy '(time-up category-up priority-down))
                                                         (org-agenda-skip-deadline-prewarning-if-scheduled t))
                                                        )
+                                             (todo "DONE"
+                                                   ((org-agenda-overriding-header "󰄬 Completed")
+                                                    (org-agenda-skip-function 'my/org-agenda-skip-unless-done-closed-today)
+                                                    (org-agenda-sorting-strategy '(category-up priority-down))))
                                              (todo "PROJ"
-                                                     ((org-agenda-overriding-header "󰉋 Projects")))
-                                             (todo "WIP"
-                                                     ((org-agenda-overriding-header "󰏖 WIP")))
-                                             (agenda "SOON"
-                                                      ((org-agenda-overriding-header "󰔟 Next 5 days")
-                                                        (org-agenda-start-day "+1d")
-                                                        (org-agenda-span 5)
-                                                        ))
+                                                   ((org-agenda-overriding-header "󰉋 Projects")))
+                                             (alltodo ""
+                                                      ((org-agenda-overriding-header "󰔟 Upcoming")
+                                                       (org-agenda-skip-function 'my/org-agenda-skip-unless-upcoming)
+                                                       (org-agenda-sorting-strategy '(timestamp-up category-up priority-down))
+                                                       (org-agenda-prefix-format '((todo . " %(my/org-agenda-entry-timestamp) %i %s")))))
                                               ))))
         '';
+      };
+
+      org-ql = {
+        enable = true;
+        package = epkgs: epkgs.org-ql;
+        after = [ "org" ];
+        defer = true;
+        command = [
+          "org-ql-search"
+          "org-ql-sparse-tree"
+          "org-ql-view"
+          "org-ql-view-sidebar"
+        ];
       };
 
       org-roam = {
