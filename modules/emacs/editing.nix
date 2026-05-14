@@ -136,11 +136,16 @@
           (setq org-log-done 'time)
 
           (defun my/org-set-started-when-wip ()
-            "Set STARTED when an entry enters WIP for the first time."
+            "Set STARTED when an entry enters WIP for the first time.
+Use an active timestamp so the start time appears in the org-agenda timeline."
             (when (and (string= org-state "WIP")
                        (not (org-entry-get nil "STARTED")))
-              (org-entry-put nil "STARTED" (format-time-string "[%Y-%m-%d %a %H:%M]"))))
-          (add-hook 'org-after-todo-state-change-hook #'my/org-set-started-when-wip)
+              (org-entry-put nil "STARTED" (format-time-string "<%Y-%m-%d %a %H:%M>"))))
+
+          (defun my/org-set-state-timestamps ()
+            "Set timestamps for state transitions that should appear in agenda."
+            (my/org-set-started-when-wip))
+          (add-hook 'org-after-todo-state-change-hook #'my/org-set-state-timestamps)
 
           (setq org-todo-keyword-faces
             '(("TODO" . (:foreground "#ff39a3" :weight bold))
@@ -155,22 +160,54 @@
             "Show a custom title for the single-day Today agenda block."
             "󰃰 Today")
 
-          (defun my/org-agenda-skip-unless-today-active-todo ()
-            "Skip entries that are not TODO, NEXT, or WIP."
-            (unless (member (org-get-todo-state) '("TODO" "NEXT" "WIP"))
-              (save-restriction
-                (widen)
-                (or (outline-next-heading) (point-max)))))
+          (defun my/org-agenda-timestamp-label (timestamp)
+            "Return a STARTED/CLOSED label when TIMESTAMP matches an entry property."
+            (when (and (derived-mode-p 'org-mode)
+                       (stringp timestamp))
+              (save-excursion
+                (when (org-back-to-heading t)
+                  (cond
+                   ((string= timestamp (or (org-entry-get (point) "STARTED") ""))
+                    "STARTED:")
+                   ((string= timestamp (or (org-entry-get (point) "CLOSED") ""))
+                    "CLOSED:"))))))
+
+          (defun my/org-agenda-format-item-with-timeline-label
+              (orig extra txt &optional with-level with-category tags dotime remove-re habitp)
+            "Add STARTED/CLOSED labels to property timestamp entries in agenda."
+            (let ((extra (or (my/org-agenda-timestamp-label dotime) extra)))
+              (funcall orig extra txt with-level with-category tags dotime remove-re habitp)))
+          (advice-add 'org-agenda-format-item :around #'my/org-agenda-format-item-with-timeline-label)
+
+          (defun my/org-at-heading-todo-state ()
+            "Return todo state for the current entry, even when point is in planning/log lines."
+            (when (derived-mode-p 'org-mode)
+              (save-excursion
+                (when (org-back-to-heading t)
+                  (org-get-todo-state)))))
 
           (defun my/org-closed-today-p ()
             "Return non-nil when the current entry was closed today."
-            (when-let ((closed (org-entry-get (point) "CLOSED")))
-              (string= (format-time-string "%Y-%m-%d" (org-time-string-to-time closed))
-                       (format-time-string "%Y-%m-%d"))))
+            (when (derived-mode-p 'org-mode)
+              (save-excursion
+                (when (org-back-to-heading t)
+                  (when-let ((closed (org-entry-get (point) "CLOSED")))
+                    (string= (format-time-string "%Y-%m-%d" (org-time-string-to-time closed))
+                             (format-time-string "%Y-%m-%d")))))))
+
+          (defun my/org-agenda-skip-unless-today-active-todo ()
+            "Skip entries that are not active todos or DONE entries closed today."
+            (let ((state (my/org-at-heading-todo-state)))
+              (unless (or (member state '("TODO" "NEXT" "WIP" "WAIT"))
+                          (and (string= state "DONE")
+                               (my/org-closed-today-p)))
+                (save-restriction
+                  (widen)
+                  (or (outline-next-heading) (point-max))))))
 
           (defun my/org-agenda-skip-unless-done-closed-today ()
             "Skip entries that are not DONE entries closed today."
-            (unless (and (string= (org-get-todo-state) "DONE")
+            (unless (and (string= (my/org-at-heading-todo-state) "DONE")
                          (my/org-closed-today-p))
               (save-restriction
                 (widen)
@@ -245,6 +282,11 @@
                                                         (org-agenda-start-day "-0d")
                                                         (org-agenda-format-date 'my/org-agenda-format-date-today)
                                                         (org-agenda-entry-types '(:timestamp :sexp :scheduled))
+                                                        ;; Include CLOSED log entries in the actual agenda contents.
+                                                        ;; `org-agenda-start-with-log-mode' only controls the agenda
+                                                        ;; mode toggle state; `org-agenda-show-log' is what makes the
+                                                        ;; builder add separate closed-item lines.
+                                                        (org-agenda-show-log '(closed))
                                                         (org-agenda-skip-function 'my/org-agenda-skip-unless-today-active-todo)
                                                         (org-agenda-sorting-strategy '(time-up category-up priority-down))
                                                         (org-agenda-skip-deadline-prewarning-if-scheduled t))
