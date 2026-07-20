@@ -118,6 +118,9 @@
           (setq org-hide-leading-stars t)
           (setq org-startup-indented t)
           (setq org-fontify-done-headline t)
+          (set-face-attribute 'org-headline-done nil :strike-through t)
+          (with-eval-after-load 'org-agenda
+            (set-face-attribute 'org-agenda-done nil :strike-through t))
           (setq org-fontify-quote-and-verse-blocks t)
           (setq org-fontify-whole-heading-line t)
           (setq org-tags-column 0)
@@ -175,7 +178,10 @@ Use an active timestamp so the start time appears in the org-agenda timeline."
           (defun my/org-agenda-format-item-with-timeline-label
               (orig extra txt &optional with-level with-category tags dotime remove-re habitp)
             "Add STARTED/CLOSED labels to property timestamp entries in agenda."
-            (let ((extra (or (my/org-agenda-timestamp-label dotime) extra)))
+            (let ((extra (or (my/org-agenda-timestamp-label dotime) extra))
+                  (txt (if (my/org-completed-today-p)
+                           (propertize txt 'face 'org-agenda-done)
+                         txt)))
               (funcall orig extra txt with-level with-category tags dotime remove-re habitp)))
           (advice-add 'org-agenda-format-item :around #'my/org-agenda-format-item-with-timeline-label)
 
@@ -195,20 +201,35 @@ Use an active timestamp so the start time appears in the org-agenda timeline."
                     (string= (format-time-string "%Y-%m-%d" (org-time-string-to-time closed))
                              (format-time-string "%Y-%m-%d")))))))
 
+          (defun my/org-done-log-today-p ()
+            "Return non-nil when the current entry has a DONE state log today."
+            (when (derived-mode-p 'org-mode)
+              (save-excursion
+                (when (org-back-to-heading t)
+                  (let ((end (save-excursion
+                               (or (outline-next-heading) (point-max))))
+                        (today (format-time-string "%Y-%m-%d")))
+                    (re-search-forward
+                     (concat "^[[:blank:]]*- State \\\"DONE\\\".*\\[" today "\\(?: .*\\)?\\]")
+                     end t))))))
+
+          (defun my/org-completed-today-p ()
+            "Return non-nil when the current entry was completed today."
+            (or (my/org-closed-today-p)
+                (my/org-done-log-today-p)))
+
           (defun my/org-agenda-skip-unless-today-active-todo ()
-            "Skip entries that are not active todos or DONE entries closed today."
+            "Skip entries that are not active todos or entries completed today."
             (let ((state (my/org-at-heading-todo-state)))
               (unless (or (member state '("TODO" "NEXT" "WIP" "WAIT"))
-                          (and (string= state "DONE")
-                               (my/org-closed-today-p)))
+                          (my/org-completed-today-p))
                 (save-restriction
                   (widen)
                   (or (outline-next-heading) (point-max))))))
 
           (defun my/org-agenda-skip-unless-done-closed-today ()
-            "Skip entries that are not DONE entries closed today."
-            (unless (and (string= (my/org-at-heading-todo-state) "DONE")
-                         (my/org-closed-today-p))
+            "Skip entries that were not completed today."
+            (unless (my/org-completed-today-p)
               (save-restriction
                 (widen)
                 (or (outline-next-heading) (point-max)))))
@@ -247,6 +268,27 @@ Use an active timestamp so the start time appears in the org-agenda timeline."
                   (if (string-prefix-p "~/" path)
                       (expand-file-name path)
                     path)))
+
+          (defun my/org-files-up-to-depth (directory max-depth)
+            "Return .org files under DIRECTORY, descending at most MAX-DEPTH levels."
+            (let ((files nil)
+                  (queue (list (cons (file-name-as-directory (expand-file-name directory)) 0))))
+              (while queue
+                (let* ((entry (pop queue))
+                       (dir (car entry))
+                       (depth (cdr entry)))
+                  (when (file-directory-p dir)
+                    (dolist (path (directory-files dir t directory-files-no-dot-files-regexp))
+                      (cond
+                       ((and (file-regular-p path)
+                             (string-match-p "\\.org\\'" path))
+                        (push path files))
+                       ((and (< depth max-depth)
+                             (file-directory-p path)
+                             (not (file-symlink-p path)))
+                        (push (cons (file-name-as-directory path) (1+ depth)) queue)))))))
+              (sort files #'string<)))
+
           ;; Give agenda entries more room to display longer category/file names.
           (setq org-agenda-prefix-format
                 '((agenda . " %i %-30:c%?-12t% s")
@@ -263,9 +305,7 @@ Use an active timestamp so the start time appears in the org-agenda timeline."
                   "----------------"))
           (setq org-agenda-skip-deadline-prewarning-if-scheduled t)
           (setq org-agenda-tags-column 0)
-          (setq org-agenda-files
-                (list org-directory
-                      (expand-file-name "projects" org-directory)))
+          (setq org-agenda-files (my/org-files-up-to-depth org-directory 3))
           (setq org-refile-targets '((org-agenda-files :maxlevel . 3)))
           (setq org-roam-directory
                 (let ((path "${config.modules.emacs.orgRoamDirectory}"))
@@ -282,19 +322,19 @@ Use an active timestamp so the start time appears in the org-agenda timeline."
                                                         (org-agenda-start-day "-0d")
                                                         (org-agenda-format-date 'my/org-agenda-format-date-today)
                                                         (org-agenda-entry-types '(:timestamp :sexp :scheduled))
-                                                        ;; Include CLOSED log entries in the actual agenda contents.
+                                                        ;; Include completion log entries in the actual agenda contents.
                                                         ;; `org-agenda-start-with-log-mode' only controls the agenda
                                                         ;; mode toggle state; `org-agenda-show-log' is what makes the
                                                         ;; builder add separate closed-item lines.
-                                                        (org-agenda-show-log '(closed))
+                                                        (org-agenda-show-log '(closed state))
                                                         (org-agenda-skip-function 'my/org-agenda-skip-unless-today-active-todo)
                                                         (org-agenda-sorting-strategy '(time-up category-up priority-down))
                                                         (org-agenda-skip-deadline-prewarning-if-scheduled t))
                                                        )
-                                             (todo "DONE"
+                                             (alltodo ""
                                                    ((org-agenda-overriding-header "󰄬 Completed")
-                                                    (org-agenda-skip-function 'my/org-agenda-skip-unless-done-closed-today)
-                                                    (org-agenda-sorting-strategy '(category-up priority-down))))
+                                                     (org-agenda-skip-function 'my/org-agenda-skip-unless-done-closed-today)
+                                                     (org-agenda-sorting-strategy '(category-up priority-down))))
                                              (todo "PROJ"
                                                    ((org-agenda-overriding-header "󰉋 Projects")))
                                              (alltodo ""

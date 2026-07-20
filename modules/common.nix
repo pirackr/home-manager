@@ -179,6 +179,10 @@ in
 
     # Additional configuration
     extraConfig = ''
+      # Enable extended keys for modified Enter keys to work properly
+      set -g extended-keys on
+      set -g extended-keys-format csi-u
+
       # Reload config file
       bind r source-file ~/.config/tmux/tmux.conf \; display-message "Config reloaded!"
 
