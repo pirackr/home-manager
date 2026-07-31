@@ -9,12 +9,14 @@
     };
     flake-utils.url = "github:numtide/flake-utils";
 
-    # `inputs.nixpkgs.follows` on every input that has one: without it each
-    # flake pins its own nixpkgs, which meant 6 separate ~190 MiB checkouts
+    # `inputs.nixpkgs.follows` below wherever it is safe: without it each flake
+    # pinned its own nixpkgs, which meant 6 separate ~190 MiB checkouts
     # (~1.09 GiB) plus packages built twice against different stdenvs
     # (llvm/clang/apple-sdk/sbcl all appeared x2, ~1.70 GiB of duplicates).
-    # DELIBERATELY NOT following nixpkgs. mac-app-util is Common Lisp built via
-    # cl-nix-lite, and its Lisp deps are broken in our nixpkgs rev:
+
+    # mac-app-util is the one exception -- DELIBERATELY NOT following nixpkgs.
+    # It is Common Lisp built via cl-nix-lite, and its Lisp deps are broken in
+    # our nixpkgs rev:
     #   system-fare-quasiquote_fare-quasiquote-readtable -> compilation aborted
     # It pins an old nixpkgs (2024-11-26) where they build. Cost of leaving it
     # unfollowed: ~2 extra nixpkgs checkouts + a duplicate sbcl (~106 MiB x2).
@@ -56,7 +58,7 @@
             ./modules/common.nix
             ./users/work.nix
           ];
-          # No extraSpecialArgs: no module takes `nixpkgs` or `superpowers`.
+          # No extraSpecialArgs: no module here takes an extra argument.
         };
 
         "dev@container" = home-manager.lib.homeManagerConfiguration {
