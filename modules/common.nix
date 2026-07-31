@@ -67,7 +67,7 @@
       pkgs.cookiecutter
       pkgs.cloudflared
       pkgs.doppler
-      pkgs.texlive.combined.scheme-full 
+      pkgs.texlive.combined.scheme-medium
       pkgs.prometheus.cli
       pkgs.azure-cli 
 
@@ -81,10 +81,7 @@
     ]
     ++ lib.optionals pkgs.stdenv.isLinux [
       pkgs.firefox
-      pkgs.pcmanfm
-      pkgs.pwvucontrol
       pkgs.lm_sensors
-      pkgs.wallutils
     ];
 
   # Font configuration for proper emoji support

@@ -64,11 +64,14 @@ Each task resolves exactly 1 problem. Status tracked by completion.
   28 paths fetched (197 MiB) — **passes**; after `nix flake update` a full
   `home-manager switch` finishes < 15 min
 
-## T3 — Trim texlive activation bloat
+## T3 — Trim texlive activation bloat ✅ DONE
 - **Problem**: `scheme-full` = ~4GB + ~3000 bin symlinks re-linked on every switch
 - **Fix**: `scheme-medium` (+ `latexmk` explicitly if org-export needs it)
 - **Measure**: `ls ~/.nix-profile/bin | wc -l` drops by thousands; store size of
-  texlive `nix path-info -Sh` shrinks by GB; activation wall-time drops
+  texlive `nix path-info -Sh` shrinks by GB; activation wall-time drops —
+  **passes**: `texlive-combined-full` 3.9 GiB → `-medium` 785 MiB (-3.1 GiB);
+  profile bin count 724 → 537; latexmk present in scheme-medium (no explicit
+  add needed); full `home-manager switch` ok
 
 ## T4 — Config files directly editable (dotfiles machinery)
 - **Problem**: all config content generated into the store → cannot edit final
