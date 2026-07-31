@@ -36,6 +36,8 @@
         size = 24;
       };
 
+      gtk4.theme = config.gtk.theme;
+
       font = {
         name = "Noto Sans";
         size = 11;
