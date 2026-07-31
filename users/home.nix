@@ -11,6 +11,10 @@
     firefox
     lm_sensors
     doppler
+    thunar
+    thunar-archive-plugin
+    thunar-media-tags-plugin
+    thunar-volman
   ];
 
   # Example: User-specific git configuration

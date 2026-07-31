@@ -16,7 +16,7 @@
       enable = true;
 
       theme = {
-        name = "catppuccin-frappe-lavender-standard+default";
+        name = "catppuccin-frappe-lavender-standard+normal";
         package = pkgs.catppuccin-gtk.override {
           accents = ["lavender"];
           size = "standard";
@@ -61,7 +61,7 @@
 
     # Set environment variables for consistent theming
     home.sessionVariables = {
-      GTK_THEME = "catppuccin-frappe-lavender-standard+default";
+      GTK_THEME = "catppuccin-frappe-lavender-standard+normal";
       XCURSOR_THEME = "catppuccin-frappe-dark-cursors";
       XCURSOR_SIZE = "24";
     };
