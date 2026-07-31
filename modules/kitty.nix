@@ -9,6 +9,22 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # kitty's `xterm-kitty' terminfo entry ships *inside* the kitty store path
+    # (Applications/kitty.app/.../kitty/terminfo) and is only findable because
+    # kitty exports TERMINFO into the shells it spawns. Anything started outside
+    # kitty therefore cannot resolve TERM=xterm-kitty: the emacs daemon is
+    # launched by launchd with TERM=dumb and no TERMINFO/TERMINFO_DIRS, and
+    # terminfo lookup for a `-nw' frame happens in the daemon process, not in
+    # emacsclient -- so `emacsclient -nw' failed with "Terminal type xterm-kitty
+    # is not defined". Apple's /usr/share/terminfo has no entry either.
+    # ncurses always searches $HOME/.terminfo with no env var involved, so put
+    # the entry there. Darwin only: here kitty comes from nixpkgs, so the entry
+    # is version-matched; on Linux the system kitty package owns its own copy.
+    home.file = lib.mkIf pkgs.stdenv.isDarwin {
+      ".terminfo/78/xterm-kitty".source =
+        "${pkgs.kitty.terminfo}/share/terminfo/78/xterm-kitty";
+    };
+
     programs.kitty = {
       enable = true;
       # Linux: kitty binary comes from the system package (/usr/bin/kitty),
