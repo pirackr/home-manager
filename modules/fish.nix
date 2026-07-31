@@ -10,6 +10,14 @@
       grc
     ];
 
+    # Home Manager's fish module sets `programs.man.generateCaches = mkDefault
+    # true' to support `apropos' completion. That runs mandb over every man page
+    # in the profile (~1900 of them), single-threaded, on every switch that
+    # touches the package set: measured 33-51s, i.e. ~70% of such a switch
+    # (82.0s with it on vs 25.3s off). Not worth it -- we don't use `apropos'.
+    # Plain `false' overrides the mkDefault; no mkForce needed.
+    programs.man.generateCaches = false;
+
     programs.fish = {
       enable = true;
       shellAliases = {
