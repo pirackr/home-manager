@@ -29,7 +29,7 @@
         opencode = "npx  opencode-ai@latest";
         openspec = "npx @fission-ai/openspec";
         devcontainer = "npx @devcontainers/cli";
-        e = "emacs -nw";
+        e = "emacsclient -nw";
       };
       interactiveShellInit = ''
         set fish_greeting # Disable greeting
