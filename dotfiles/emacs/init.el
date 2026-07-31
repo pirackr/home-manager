@@ -367,7 +367,7 @@
   (add-to-list 'eglot-server-programs '(python-mode . ("basedpyright" "--langserver")))
   (add-to-list 'eglot-server-programs '(nix-mode . ("nixd")))
   (add-to-list 'eglot-server-programs '(terraform-mode . ("terraform-ls" "serve")))
-  (add-to-list 'eglot-server-programs '(haskell-ts-mode . ("haskell-language-server-wrapper" "--lsp")))
+  (add-to-list 'eglot-server-programs '(haskell-ts-mode . ("nix" "develop" "--command" "haskell-language-server" "--lsp")))
 
 
   ;; Core Eglot configuration

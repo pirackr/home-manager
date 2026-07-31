@@ -137,6 +137,14 @@ in
     # binary with (executable-find "emacs-lsp-booster"), which works because
     # emacs-lsp-booster is in modules/common.nix's home.packages.
 
+    # kitty's terminfo entry (`xterm-kitty`) is not on this Nix Emacs build's
+    # search path, so running `emacsclient -nw` in kitty fails with
+    # "*ERROR*: Terminal type xterm-kitty is not defined". `~/.terminfo` is
+    # always searched (and works for the systemd daemon, whose environment has
+    # no TERMINFO_DIRS), so symlink the entry from the kitty package in store.
+    home.file.".terminfo/x/xterm-kitty".source =
+      "${pkgs.kitty.terminfo}/share/terminfo/x/xterm-kitty";
+
     # Directly editable config: symlinks point into the repo, so edits
     # apply on restart without a `home-manager switch`.
     home.file = {
