@@ -9,6 +9,16 @@ in
 {
   options.modules.emacs = {
     enable = lib.mkEnableOption "Emacs configuration";
+
+    # Language toolchains are opt-in: they are enormous and were previously
+    # installed on every profile that enabled Emacs. Measured on aarch64-darwin,
+    # the haskell-tools buildEnv alone was 9.2 GiB / 868 paths -- 47% of the
+    # whole activation closure -- and added ~2.8s to every eval. The elisp modes
+    # (haskell-ts-mode, scala-ts-mode, sbt-mode) stay installed regardless, so
+    # files still open in the right major mode; you just don't get the LSP
+    # server / formatter / REPL until you flip these on.
+    haskell.enable = lib.mkEnableOption "Haskell toolchain (GHC, HLS, hoogle, ormolu, cabal)";
+    scala.enable = lib.mkEnableOption "Scala toolchain (metals, sbt, jdk, scalafmt)";
     orgDirectory = lib.mkOption {
       type = lib.types.str;
       default = "/ssh:org.pirackr.xyz:/data/org/";
@@ -87,25 +97,32 @@ in
         epkgs.evil-collection
         epkgs.treemacs-evil
         epkgs.evil-org
-        # haskell
+        # haskell -- haskell-ts-mode handles .hs and is cheap, so it stays.
+        # ormolu and consult-hoogle are gated with the toolchain: the elisp
+        # `ormolu' package propagates the 219 MiB ormolu *binary*, and
+        # consult-hoogle is inert without the hoogle binary anyway.
         epkgs.haskell-mode
         epkgs.haskell-ts-mode
-        epkgs.ormolu
-        epkgs.consult-hoogle
         # vterm
         epkgs.vterm
+      ]
+      ++ lib.optionals config.modules.emacs.haskell.enable [
+        epkgs.ormolu
+        epkgs.consult-hoogle
       ];
     };
 
-    home.packages = [
-      # NOTE: no cmake here. nixpkgs ships epkgs.vterm with vterm-module.so
-      # already built, so nothing compiles at runtime.
+    # NOTE: no cmake here. nixpkgs ships epkgs.vterm with vterm-module.so
+    # already built, so nothing compiles at runtime.
+    home.packages =
       # Scala toolchain on PATH for Eglot/Metals and formatting
-      pkgs.metals
-      pkgs.sbt
-      pkgs.jdk
-      pkgs.scalafmt
-      (pkgs.buildEnv {
+      lib.optionals config.modules.emacs.scala.enable [
+        pkgs.metals
+        pkgs.sbt
+        pkgs.jdk
+        pkgs.scalafmt
+      ]
+      ++ lib.optional config.modules.emacs.haskell.enable (pkgs.buildEnv {
         name = "haskell-tools";
         paths = with pkgs.haskellPackages; [
           ghc
@@ -115,8 +132,7 @@ in
           haskell-language-server
         ];
         ignoreCollisions = true;
-      })
-    ];
+      });
 
     # NOTE: eglot-booster has no EGLOT_BOOTSTRAP_EXEC setting -- it locates the
     # binary with (executable-find "emacs-lsp-booster"), which works because

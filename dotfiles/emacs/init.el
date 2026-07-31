@@ -248,7 +248,14 @@
     xref-show-definitions-function #'consult-xref)
   )
 
-(use-package consult-hoogle)
+(use-package consult-hoogle
+  ;; Only installed when modules.emacs.haskell.enable is on -- it is useless
+  ;; without the hoogle binary. `locate-library' makes its absence a no-op
+  ;; instead of a startup error.
+  :if (locate-library "consult-hoogle")
+  ;; `:commands' matters even when present: without it this form force-loaded
+  ;; all of consult at startup, defeating consult's own `:defer t'.
+  :commands (consult-hoogle))
 
 (use-package corfu
   :bind (:map corfu-map
@@ -849,6 +856,9 @@ Use an active timestamp so the start time appears in the org-agenda timeline."
   :after (org))
 
 (use-package ormolu
+  ;; Gated with the Haskell toolchain: the elisp package propagates the ormolu
+  ;; binary (~219 MiB), and formatting needs it anyway.
+  :if (locate-library "ormolu")
   :hook (haskell-ts-mode . ormolu-format-on-save-mode))
 
 (use-package poetry
