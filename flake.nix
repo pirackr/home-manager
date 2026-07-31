@@ -64,7 +64,7 @@
           ];
         };
 
-        "pirackr@home" = home-manager.lib.homeManagerConfiguration {
+        "pirackr@framework" = home-manager.lib.homeManagerConfiguration {
           pkgs = import nixpkgs {
             system = "x86_64-linux";
             config = {
@@ -74,7 +74,7 @@
           };
           modules = [
             ./modules/common.nix
-            ./users/home.nix
+            ./users/framework.nix
           ];
           # Only `dms` is actually consumed (modules/hypr.nix).
           extraSpecialArgs = { inherit dms; };

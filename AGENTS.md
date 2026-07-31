@@ -63,7 +63,7 @@ nix develop
   `dev@container` aarch64-linux)
 - **users/**: Per-user configuration files (work.nix is transcrypt-encrypted)
   - `work.nix`: macOS work profile with API keys (encrypted at rest in git)
-  - `home.nix`: Linux home profile with the Hyprland/DMS desktop
+  - `framework.nix`: Linux home profile with the Hyprland/DMS desktop
   - `container.nix`: devcontainer profile; imports nothing from `modules/`
 - **modules/**: Modular configuration split by functionality
   - `common.nix`: Shared configuration imported by both `pirackr@*` profiles
@@ -168,7 +168,7 @@ home.packages = [
 ];
 ```
 
-Or add to specific user file (users/work.nix or users/home.nix).
+Or add to specific user file (users/work.nix or users/framework.nix).
 
 ### Adding a New Module
 
