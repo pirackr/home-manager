@@ -114,6 +114,42 @@ package, so everything is reachable from them. Use the counterfactual.
 
 ---
 
+## Round 2 outcome (2026-07-31)
+
+Landed in `0b1866f`, `5fec519`, `bc7bd1e`, `8f3005a`, `2fdee2f`. Measured
+before → after on `pirackr@work`:
+
+| Metric | Before | After |
+|---|---|---|
+| Activation closure | 19.4 GiB / 3392 paths | **8.4 GiB / 2436 paths** |
+| Eval | 16–17 s | **12.8 s** |
+| No-op rebuild | 20.7 s | **15.3 s** |
+| Switch touching the package set | 82.0 s (12 drvs) | **~25 s (2 drvs)** |
+| Flake input trees | 1207 MiB / 22 paths | **821 MiB / 19 paths** |
+| Duplicate-name closure paths | 1.70 GiB | **0.45 GiB** |
+| `flake.lock` nodes | 28 | **25** |
+
+**Done**: lever #1 (mandb off), #4 (nixpkgs dedup — except `mac-app-util`, see
+below), #5 (toolchains gated), #9 in part (`consult` is now lazy), P1.2 (corfu
+loads), and the mechanical P2 cleanups. `AGENTS.md` was corrected rather than
+deleted, since T6 showed it is actively maintained.
+
+**Found while doing it — `follows` is not universally safe.** `mac-app-util`
+deliberately does *not* follow root nixpkgs: it is Common Lisp via `cl-nix-lite`
+and `system-fare-quasiquote_fare-quasiquote-readtable` aborts compilation
+against our rev. It pins nixpkgs 2024-11-26 where its Lisp deps build. Cost of
+the exception: 2 extra nixpkgs checkouts + a duplicate `sbcl` (~106 MiB ×2).
+Retry after a nixpkgs bump. Documented inline in `flake.nix`.
+
+**Still open**: P0 (rotate the four credentials — nothing else here matters as
+much), #3 (`rq-cli` → flake input, which also unblocks CI), #6 (substituters),
+#7 (drop `dap-mode`), #8 (texlive/azure-cli/mermaid-cli/awscli2 as devShell
+members — note `texlive` is what drags in the 341 MiB `zulu-ca-jdk`, via
+`texplate`), kitty/tmux not enabled on work, `portalPackage = null` on home,
+the `common.nix` → `base.nix` restructure, and T7 (`nix flake update`).
+
+---
+
 ## Part 1 — What can be improved
 
 ### P0 — Secrets are readable by every local user *(fix first)*
