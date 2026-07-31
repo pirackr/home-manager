@@ -147,7 +147,10 @@ in
 
         "input:touchpad".natural_scroll = false;
 
-        "device:epic-mouse-v1".sensitivity = -0.5;
+        device = {
+          name = "logitech-wireless-mouse-1";
+          sensitivity = -0.5;
+        };
 
         bind = [
           "SUPER, Return, exec, kitty"
@@ -158,7 +161,7 @@ in
           "SUPER, R, exec, rofi -show drun"
           "SUPER, D, exec, rofi -show drun"
           "SUPER, P, pseudo"
-          "SUPER, J, togglesplit"
+          "SUPER, J, layoutmsg, dwindle:togglesplit"
           "SUPER, left, movefocus, l"
           "SUPER, right, movefocus, r"
           "SUPER, up, movefocus, u"
@@ -195,23 +198,23 @@ in
         ];
 
         bindl = [
-          "XF86AudioRaiseVolume, exec, wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"
-          "XF86AudioLowerVolume, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
-          "XF86AudioMute, exec, wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-          "XF86AudioMicMute, exec, wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
-          "XF86MonBrightnessUp, exec, brightnessctl -e4 -n2 set 5%+"
-          "XF86MonBrightnessDown, exec, brightnessctl -e4 -n2 set 5%-"
-          "XF86AudioNext, exec, playerctl next"
-          "XF86AudioPause, exec, playerctl play-pause"
-          "XF86AudioPlay, exec, playerctl play-pause"
-          "XF86AudioPrev, exec, playerctl previous"
+          ", XF86AudioRaiseVolume, exec, wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"
+          ", XF86AudioLowerVolume, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"
+          ", XF86AudioMute, exec, wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+          ", XF86AudioMicMute, exec, wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"
+          ", XF86MonBrightnessUp, exec, brightnessctl -e4 -n2 set 5%+"
+          ", XF86MonBrightnessDown, exec, brightnessctl -e4 -n2 set 5%-"
+          ", XF86AudioNext, exec, playerctl next"
+          ", XF86AudioPause, exec, playerctl play-pause"
+          ", XF86AudioPlay, exec, playerctl play-pause"
+          ", XF86AudioPrev, exec, playerctl previous"
         ];
 
-        windowrulev2 = [
-          "suppressevent maximize, class:.*"
-          "no_focus 1, class:^$, title:^$, xwayland:1, floating:1, fullscreen:0, pinned:0"
-          "float 1, class:hyprland-run"
-          "move 20 monitor_h-120, class:hyprland-run"
+        windowrule = [
+          "suppress_event maximize, match:class .*"
+          "no_focus on, match:class ^$, match:title ^$, match:xwayland 1, match:float 1, match:fullscreen 0"
+          "float on, match:class hyprland-run"
+          "move 20 monitor_h-120, match:class hyprland-run"
         ];
       };
     };
