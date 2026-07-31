@@ -33,14 +33,18 @@ Each task resolves exactly 1 problem. Status tracked by completion.
 - **Fix**:
   - added `dms` flake input (`github:AvengeMedia/DankMaterialShell`), passed via
     extraSpecialArgs to `pirackr@home`
-  - `modules/hypr.nix`: new `installHyprland` / `installDms` options (default =
-    `!builtins.pathExists` of system binary) — only installs `pkgs.hyprland` /
-    `dms.packages.x86_64-linux.{default,quickshell}` when system lacks them
+  - `modules/hypr.nix`: `installHyprland` / `installDms` options — NOTE: the
+    original `!builtins.pathExists` auto-detect NEVER worked (pure flakes eval
+    returns false for absolute paths, same impure-builtin class as nixGL's
+    `currentTime`); defaults are now explicit `false` — system owns the
+    binaries (hyprland via nixGL wrapper); set true only on machines lacking
+    system packages
   - deleted `modules/ui/{mako,waybar,hyprlock}.nix`; trimmed ui/default.nix
     imports + mkDefault list and `users/home.nix` ui block
 - **Measure**: `home-manager build --flake .#pirackr@home` + switch exit 0;
-  hyprland.lua + settings.json symlink chains still resolve to repo; profile
-  bin no longer contains mako/waybar/hyprlock — **passes**
+  hyprland.lua + settings.json resolve to HM store paths (configs now fully
+  HM-managed via `builtins.readFile`); profile bin no longer contains
+  mako/waybar/hyprlock AND no longer shadows system hyprland/dms — **passes**
 - **Notes**: corrected claim — kitty AND hyprland both need OpenGL (kitty
   dlopens system `libGL.so.1` for its renderer; hyprland renders via EGL/DRM).
   They run from nix on non-NixOS because nixpkgs links them against its own
