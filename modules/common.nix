@@ -38,8 +38,6 @@
       pkgs.htop
       pkgs.sccache
       pkgs.openssh
-      pkgs.kind
-      pkgs.kubernetes-helm
       pkgs.jq
       pkgs.bun
 
@@ -62,27 +60,13 @@
       pkgs.font-awesome # FontAwesome icons
 
       pkgs.nodejs
-      pkgs.mermaid-cli
       pkgs.uv
-      pkgs.awscli2
-      pkgs.cookiecutter
       pkgs.cloudflared
-      pkgs.doppler
       pkgs.texlive.combined.scheme-medium
-      pkgs.prometheus.cli
-      pkgs.azure-cli 
-
-      pkgs.gh
-      pkgs.git-crypt
-      pkgs.argocd
       pkgs.tree
       pkgs.podman
       pkgs.duckdb
       pkgs.rclone
-    ]
-    ++ lib.optionals pkgs.stdenv.isLinux [
-      pkgs.firefox
-      pkgs.lm_sensors
     ];
 
   # Font configuration for proper emoji support

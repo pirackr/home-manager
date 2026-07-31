@@ -8,6 +8,9 @@
   home.homeDirectory = "/home/pirackr";
 
   home.packages = with pkgs; [
+    firefox
+    lm_sensors
+    doppler
   ];
 
   # Example: User-specific git configuration
