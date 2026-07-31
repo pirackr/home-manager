@@ -77,7 +77,6 @@ in
         epkgs.apheleia
         # development
         epkgs.eglot-booster
-        epkgs.dap-mode
         # languages
         epkgs.nix-mode
         epkgs.poetry

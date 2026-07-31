@@ -316,18 +316,13 @@
     (add-hook 'eglot-managed-mode-hook #'hm/corfu-eglot-toggle))
   )
 
-(use-package dap-mode
-  :commands (dap-mode dap-debug dap-debug-edit-template)
-  :defer t
-  :hook (python-mode . dap-mode)
-  :hook (go-ts-mode . dap-mode)
-  :hook (scala-ts-mode . dap-mode)
-  :hook (dap-mode . dap-ui-mode)
-  :hook (dap-mode . dap-tooltip-mode)
-  :init
-  ;; Load DAP on demand; avoid global activation during startup.
-  (setq dap-auto-configure-mode t)
-  )
+;; dap-mode removed: it is a second LSP client in a config that standardises on
+;; eglot, and it transitively pulled lsp-mode, lsp-treemacs, lsp-docker and bui
+;; into the closure. Nothing else here used lsp-mode. (posframe/ht/f/s/dash stay
+;; -- they are also reached via cfrs, which treemacs needs.)
+;; (The old block also set `dap-auto-configure-mode' with setq, which does not
+;; enable a minor mode and was clobbered on load, so DAP never auto-configured
+;; anyway.) If you need a debugger again, prefer dape -- it targets eglot.
 
 (use-package diff-hl
   :defer t
