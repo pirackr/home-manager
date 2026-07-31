@@ -10,10 +10,6 @@
   home.packages = with pkgs; [
   ];
 
-  programs.kitty = {
-    font.size = lib.mkForce 13;
-  };
-
   # Example: User-specific git configuration
   programs.git.settings.user = {
       name = lib.mkForce "pirackr";
@@ -39,6 +35,7 @@
     git.enable = true;  # Enable git for this user
     fish.enable = true;  # Enable fish for this user
     k8s.enable = true;  # Enable Kubernetes tools
+    kitty.enable = true; # Kitty config from dotfiles/kitty (system package)
     emacs.enable = true;
     fcitx.enable = true;
 

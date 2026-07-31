@@ -37,13 +37,6 @@ in
       }
     ];
 
-    home.packages =
-      lib.optionals cfg.installHyprland [ pkgs.hyprland ]
-      ++ lib.optionals (cfg.installDms && dms != null) [
-        dms.packages.${pkgs.system}.default
-        dms.packages.${pkgs.system}.quickshell
-      ];
-
     home.file = {
       ".config/hypr/hyprland.lua".source =
         config.lib.file.mkOutOfStoreSymlink "${hyprDir}/hyprland.lua";

@@ -41,9 +41,17 @@ Each task resolves exactly 1 problem. Status tracked by completion.
 - **Measure**: `home-manager build --flake .#pirackr@home` + switch exit 0;
   hyprland.lua + settings.json symlink chains still resolve to repo; profile
   bin no longer contains mako/waybar/hyprlock — **passes**
-- **Notes**: no nixGL needed — hyprland (Wayland, DRM/EGL) and DMS (Qt6/QML)
-  run fine from nix on non-NixOS; nixGL exists for X11/GLX apps only. Kept
-  gtk + rofi (rofi bound in hyprland.lua MOD+D; gtk themes rofi/firefox/fcitx5)
+- **Notes**: corrected claim — kitty AND hyprland both need OpenGL (kitty
+  dlopens system `libGL.so.1` for its renderer; hyprland renders via EGL/DRM).
+  They run from nix on non-NixOS because nixpkgs links them against its own
+  mesa, as long as the system provides the GPU/driver stack (/dev/dri). nixGL
+  exists for exactly this class of GL app (X11/GLX and others that can't reach
+  the system GL); kitty was previously nixGL-wrapped. nixGL was removed for
+  `builtins.currentTime` breaking pure eval (T1), NOT because GL isn't needed —
+  if kitty/hyprland break after a system GL change, restore a pure-safe wrapper
+  (e.g. `pkgs.kitty` + `libGL` via ld-library-path override) rather than nixGL.
+  Kept gtk + rofi (rofi bound in hyprland.lua MOD+D; gtk themes
+  rofi/firefox/fcitx5)
 
 ## T2 — No more source rebuilds after flake update
 - **Problem**: `dontCheck` map wraps every package in `overrideAttrs` → drvs not on
@@ -72,7 +80,11 @@ Each task resolves exactly 1 problem. Status tracked by completion.
 - **Problem**: modules still generate content in Nix (not editable)
 - **Fix** (1 problem per module, each independently verifiable):
   - T5a tmux: `extraConfig` blob → `dotfiles/tmux/tmux.conf` + `source-file`
-  - T5b kitty: `settings` → `dotfiles/kitty/kitty.conf` + `include`
+  - T5b kitty: ✅ DONE — `settings` → `dotfiles/kitty/kitty.conf`; new
+    `modules/kitty.nix` with `modules.kitty.enable` symlinks
+    `~/.config/kitty/kitty.conf` via `mkOutOfStoreSymlink` (no programs.kitty,
+    kitty comes from the system package; enabled in users/home.nix only —
+    work.nix still needs `modules.kitty.enable = true` when unlocked)
   - T5c fish: `interactiveShellInit` → `dotfiles/fish/interactive.fish` + `source`
   - T5d vim: `extraConfig` → `dotfiles/vim/vimrc` + `so`
   - T5e ui: waybar/rofi/mako/hyprlock/hyprpaper full takeover via
