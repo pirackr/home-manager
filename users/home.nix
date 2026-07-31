@@ -34,8 +34,9 @@
     vim.enable = true;  # Enable vim for this user
     git.enable = true;  # Enable git for this user
     fish.enable = true;  # Enable fish for this user
+    tmux.enable = true;  # tmux binary + config via programs.tmux
     k8s.enable = true;  # Enable Kubernetes tools
-    kitty.enable = true; # Kitty config from dotfiles/kitty (system package)
+    kitty.enable = true; # Kitty config via programs.kitty (system binary)
     emacs.enable = true;
     fcitx.enable = true;
 

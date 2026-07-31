@@ -86,11 +86,11 @@ Each task resolves exactly 1 problem. Status tracked by completion.
 - **Problem**: modules still generate content in Nix (not editable)
 - **Fix** (1 problem per module, each independently verifiable):
   - T5a tmux: `extraConfig` blob → `dotfiles/tmux/tmux.conf` + `source-file`
-  - T5b kitty: ✅ DONE — `settings` → `dotfiles/kitty/kitty.conf`; new
-    `modules/kitty.nix` with `modules.kitty.enable` symlinks
-    `~/.config/kitty/kitty.conf` via `mkOutOfStoreSymlink` (no programs.kitty,
-    kitty comes from the system package; enabled in users/home.nix only —
-    work.nix still needs `modules.kitty.enable = true` when unlocked)
+  - T5b kitty: ⏪ REVERTED (2026-07-31) — kitty + tmux moved back to
+    home-manager-managed per user request: `programs.kitty` (package = null on
+    Linux, system /usr/bin/kitty) + `programs.tmux` restored in
+    modules/{kitty,tmux}.nix; dotfiles/{kitty,tmux}/ deleted; hypr stays
+    symlinked (lua config + tool-generated DMS outputs cannot be HM-generated)
   - T5c fish: `interactiveShellInit` → `dotfiles/fish/interactive.fish` + `source`
   - T5d vim: `extraConfig` → `dotfiles/vim/vimrc` + `so`
   - T5e ui: waybar/rofi/mako/hyprlock/hyprpaper full takeover via
