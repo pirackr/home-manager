@@ -62,7 +62,15 @@
       pkgs.nodejs
       pkgs.uv
       pkgs.cloudflared
-      pkgs.texlive.combined.scheme-medium
+      # texlive removed: scheme-medium was a 3.2 GiB closure on aarch64-darwin
+      # (and it dragged in a 341 MiB JDK, because texlive's `texplate` is a Java
+      # program). It existed for occasional org-mode LaTeX/PDF export.
+      # To get it back on demand:
+      #   nix shell nixpkgs#texliveSmall
+      # For org export specifically you also need wrapfig, capt-of and latexmk,
+      # which scheme-small lacks:
+      #   nix shell --impure --expr 'with import <nixpkgs> {}; \
+      #     texlive.withPackages (ps: with ps; [ scheme-small wrapfig capt-of latexmk ])'
       pkgs.tree
       pkgs.podman
       pkgs.duckdb
