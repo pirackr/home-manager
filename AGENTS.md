@@ -107,9 +107,6 @@ modules = {
     as plain directly-editable files — no `home-manager switch` needed for
     content edits, just restart Emacs. Previously this was a generated
     use-package DSL (`emacs-init.nix` + sub-modules) which is now retired.
-- **scripts/**: Utility scripts
-  - `splunk-query`: Query Splunk API
-  - `workspace`: Multi-repo workspace manager with stow and git
 - **ui/**: Linux desktop bits that are not the compositor
   - `gtk.nix`: GTK theme with Catppuccin
   - `rofi.nix`: Application launcher
@@ -138,7 +135,7 @@ Platform-specific packages are added conditionally:
   anything in `home.sessionVariables` is rendered into a world-readable store
   path (`hm-session-vars.sh`, mode 444) and retained in every past generation.
   Do not put secrets in `sessionVariables`; read them from a mode-0600 file at
-  runtime instead (see `modules/scripts/splunk-query`, which reads
+  runtime instead (the now-deleted `modules/scripts/splunk-query` did this with
   `~/.splunk-query-cli/.env`).
 - Never commit unencrypted secrets or API keys.
 

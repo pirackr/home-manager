@@ -22,10 +22,6 @@
     # unfollowed: ~2 extra nixpkgs checkouts + a duplicate sbcl (~106 MiB x2).
     # Retry `inputs.nixpkgs.follows = "nixpkgs"` after a nixpkgs bump.
     mac-app-util.url = "github:hraban/mac-app-util";
-    peon-ping = {
-      url = "github:PeonPing/peon-ping";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     # NOTE: dms's own packages are only built when modules.hypr.installDms is
     # true (default false -- the system owns the binaries), so following here
     # costs nothing today. If you ever flip installDms, be aware dms upstream
@@ -36,7 +32,7 @@
     };
   };
 
-  outputs = { nixpkgs, home-manager, flake-utils, mac-app-util, peon-ping, dms, ... }:
+  outputs = { nixpkgs, home-manager, flake-utils, mac-app-util, dms, ... }:
     {
       homeConfigurations = {
         "pirackr@work" = home-manager.lib.homeManagerConfiguration {
@@ -46,15 +42,9 @@
               allowUnfree = true;
               allowUnfreePredicate = _: true;
             };
-            overlays = [
-              (final: prev: {
-                peon-ping = peon-ping.packages.aarch64-darwin.default;
-              })
-            ];
           };
           modules = [
             mac-app-util.homeManagerModules.default
-            peon-ping.homeManagerModules.default
             ./modules/common.nix
             ./users/work.nix
           ];

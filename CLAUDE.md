@@ -49,7 +49,7 @@ Key modules:
 - `k8s.nix`, `fcitx.nix`, `rq-cli.nix` (builds a Quip API CLI from `rustPlatform.buildRustPackage`, source passed via `modules.rq-cli.src`)
 - `hypr.nix` — Hyprland + DankMaterialShell. `installHyprland`/`installDms` default to `false`: the system (not Nix) owns those binaries; HM only manages config, symlinked out-of-store into `dotfiles/`. Do NOT flip these defaults without checking `refactor.md`/`tasks.md` — a prior `!builtins.pathExists` auto-detect never worked under pure eval and was replaced with explicit flags for exactly this reason.
 - `emacs/` — split by concern (`core`, `completion`, `editing`, `development`, `themes`, `evil`, `haskell`, `vterm`, `languages/*`), all imported by `emacs/default.nix`. This is mid-migration to plain editable dotfiles (see `tasks.md` T6) — check current state before assuming the DSL in `emacs-init.nix` is still authoritative.
-- `scripts/` — utility scripts installed as packages (`splunk-query`, `workspace` — a multi-repo stow/git manager)
+- (`scripts/` — utility scripts packaged with `writeScriptBin`/`writeShellApplication` — was removed entirely on 2026-07-31, along with its `splunk-query` and `workspace` scripts)
 - `ui/` — `default.nix` imports `gtk.nix` + `rofi.nix` only; other UI pieces (waybar/mako/hyprlock) were removed once DMS took over those responsibilities (see `tasks.md` T1b) — don't re-add them without checking why they were dropped
 
 ### Dotfiles / editable-config pattern

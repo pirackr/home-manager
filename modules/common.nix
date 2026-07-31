@@ -10,7 +10,6 @@
     ./k8s.nix
     ./kitty.nix
     ./fcitx.nix
-    ./scripts
     ./rq-cli.nix
     ./ui
     ./hypr.nix
