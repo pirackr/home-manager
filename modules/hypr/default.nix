@@ -23,8 +23,8 @@ in
 
     dms.settings = lib.mkOption {
       type = lib.types.attrs;
-      description = "DankMaterialShell settings (dotfiles/dms/settings.json is the default source)";
-      default = builtins.fromJSON (builtins.readFile ../dotfiles/dms/settings.json);
+      description = "DankMaterialShell settings (modules/hypr/dms-settings.json is the default source)";
+      default = builtins.fromJSON (builtins.readFile ./dms-settings.json);
     };
   };
 

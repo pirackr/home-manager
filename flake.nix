@@ -76,7 +76,7 @@
             ./modules/common.nix
             ./users/framework.nix
           ];
-          # Only `dms` is actually consumed (modules/hypr.nix).
+          # Only `dms` is actually consumed (modules/hypr/default.nix).
           extraSpecialArgs = { inherit dms; };
         };
       };

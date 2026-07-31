@@ -12,7 +12,7 @@
     ./fcitx.nix
     ./rq-cli.nix
     ./ui
-    ./hypr.nix
+    ./hypr
   ];
 
   # This value determines the Home Manager release that your configuration is

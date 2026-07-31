@@ -67,10 +67,10 @@ nix develop
   - `container.nix`: devcontainer profile; imports nothing from `modules/`
 - **modules/**: Modular configuration split by functionality
   - `common.nix`: Shared configuration imported by both `pirackr@*` profiles
-- **dotfiles/**: Plain, directly-editable config files symlinked into
-  place via `config.lib.file.mkOutOfStoreSymlink` (e.g. `dotfiles/emacs/`,
-  `dotfiles/dms/settings.json`). Edits apply on app reload without a
-  `home-manager switch`.
+  Plain, directly-editable config files live next to the module that owns
+  them (e.g. `modules/emacs/init.el`, `modules/hypr/dms-settings.json`) and
+  are symlinked into place via `config.lib.file.mkOutOfStoreSymlink`. Edits
+  apply on app reload without a `home-manager switch`.
 
 ### Module System
 
@@ -103,7 +103,7 @@ modules = {
   - `default.nix`: Enables Emacs, installs the package set via
     `programs.emacs.extraPackages`, and symlinks `~/.emacs.d/init.el` +
     `early-init.el` into the repo via `config.lib.file.mkOutOfStoreSymlink`
-  - The actual config lives in `dotfiles/emacs/` (`init.el`, `early-init.el`)
+  - The actual config lives in `modules/emacs/` (`init.el`, `early-init.el`)
     as plain directly-editable files — no `home-manager switch` needed for
     content edits, just restart Emacs. Previously this was a generated
     use-package DSL (`emacs-init.nix` + sub-modules) which is now retired.

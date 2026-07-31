@@ -2,9 +2,11 @@
 
 let
   # Absolute string path (NOT a path value) so Nix does not copy the file
-  # into the store — the symlink must point at the live repo checkout.
+  # into the store — the symlink must point at the live repo checkout. The
+  # elisp lives next to this module (modules/emacs/), so the path is spelled
+  # out relative to the checkout root rather than derived from ./.
   dotfile = name:
-    "${config.home.homeDirectory}/.config/home-manager/dotfiles/emacs/${name}";
+    "${config.home.homeDirectory}/.config/home-manager/modules/emacs/${name}";
 in
 {
   options.modules.emacs = {
@@ -24,7 +26,7 @@ in
       default = "/ssh:org.pirackr.xyz:/data/org/";
       description = ''
         Org directory used by Emacs org-mode.
-        Deprecated: edit `org-directory` in dotfiles/emacs/init.el directly.
+        Deprecated: edit `org-directory` in modules/emacs/init.el directly.
       '';
     };
     orgRoamDirectory = lib.mkOption {
@@ -32,7 +34,7 @@ in
       default = "/ssh:org.pirackr.xyz:/data/org-roam";
       description = ''
         Org-roam directory used by Emacs.
-        Deprecated: edit `org-roam-directory` in dotfiles/emacs/init.el directly.
+        Deprecated: edit `org-roam-directory` in modules/emacs/init.el directly.
       '';
     };
   };

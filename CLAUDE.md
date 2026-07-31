@@ -47,16 +47,21 @@ Modules are enabled per-user in `users/*.nix` under a `modules = { ... }` block,
 Key modules:
 - `git.nix`, `fish.nix`, `vim.nix`, `tmux.nix`, `kitty.nix` — one file each, `programs.<x>` wrapped in the enable-option pattern
 - `k8s.nix`, `fcitx.nix`, `rq-cli.nix` (builds a Quip API CLI from `rustPlatform.buildRustPackage`, source passed via `modules.rq-cli.src`)
-- `hypr.nix` — Hyprland + DankMaterialShell. `installHyprland`/`installDms` default to `false`: the system (not Nix) owns those binaries; HM only manages config, symlinked out-of-store into `dotfiles/`. Do NOT flip these defaults without checking `refactor.md`/`tasks.md` — a prior `!builtins.pathExists` auto-detect never worked under pure eval and was replaced with explicit flags for exactly this reason.
-- `emacs/` — split by concern (`core`, `completion`, `editing`, `development`, `themes`, `evil`, `haskell`, `vterm`, `languages/*`), all imported by `emacs/default.nix`. This is mid-migration to plain editable dotfiles (see `tasks.md` T6) — check current state before assuming the DSL in `emacs-init.nix` is still authoritative.
+- `hypr/` — `default.nix` (Hyprland + DankMaterialShell) plus `dms-settings.json`, the JSON read at eval for the `modules.hypr.dms.settings` default. `installHyprland`/`installDms` default to `false`: the system (not Nix) owns those binaries; HM only manages config. Do NOT flip these defaults without checking `refactor.md`/`tasks.md` — a prior `!builtins.pathExists` auto-detect never worked under pure eval and was replaced with explicit flags for exactly this reason.
+- `emacs/` — `default.nix` (package set + symlinks) plus the live elisp, `init.el` and `early-init.el`. The old per-concern use-package DSL (`emacs-init.nix` and its sub-modules) is retired; the elisp files are authoritative and directly editable.
 - (`scripts/` — utility scripts packaged with `writeScriptBin`/`writeShellApplication` — was removed entirely on 2026-07-31, along with its `splunk-query` and `workspace` scripts)
 - `ui/` — `default.nix` imports `gtk.nix` + `rofi.nix` only; other UI pieces (waybar/mako/hyprlock) were removed once DMS took over those responsibilities (see `tasks.md` T1b) — don't re-add them without checking why they were dropped
 
-### Dotfiles / editable-config pattern
+### Editable-config pattern
 
-There is an active migration (see `refactor.md`, `tasks.md`) away from generating config content inside Nix (`extraConfig` strings, `toJSON`) and toward plain files under `dotfiles/` linked with `config.lib.file.mkOutOfStoreSymlink`, so edits land directly in the repo without a full `switch`. Precedent: `users/container.nix`. Status per module differs — `tasks.md` is the source of truth for what's done vs. pending (e.g. kitty/tmux were migrated to dotfiles and then explicitly reverted back to HM-generated `programs.*` per user request — check the T5b note before "fixing" that).
+Plain (non-Nix) config files live **inside the module directory that owns them** — there is no top-level `dotfiles/` tree anymore (it was folded into `modules/` on 2026-07-31). Current instances:
 
-When editing a module, check `tasks.md` for an in-flight task touching it before assuming its current shape is final.
+- `modules/emacs/init.el`, `modules/emacs/early-init.el` — symlinked to `~/.emacs.d/` with `config.lib.file.mkOutOfStoreSymlink`, so edits apply on Emacs restart without a `switch`
+- `modules/hypr/dms-settings.json` — read at eval (`builtins.fromJSON`) as the `dms.settings` default and re-serialized into `~/.config/DankMaterialShell/settings.json`, so changing it *does* need a `switch`
+
+`mkOutOfStoreSymlink` needs an absolute **string** path (a Nix path value would copy into the store and defeat the point), so those targets are spelled `${config.home.homeDirectory}/.config/home-manager/modules/...` rather than derived from `./`. That assumes the checkout is at `~/.config/home-manager`; `users/container.nix` satisfies this by symlinking that path to the mounted `/mnt/home-manager`.
+
+Not everything is meant to be a plain file: kitty and tmux were migrated to dotfiles once and explicitly reverted to HM-generated `programs.*` per user request — don't "fix" that back.
 
 ### Secrets
 

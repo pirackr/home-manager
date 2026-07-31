@@ -52,7 +52,7 @@
       rofi.enable = true;      # Rofi launcher
     };
 
-    # System hyprland config, tracked in the repo (dotfiles/hypr/)
+    # System hyprland config, tracked in the repo (modules/hypr/)
     hypr.enable = true;
   };
 }
