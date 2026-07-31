@@ -22,7 +22,10 @@ Each task resolves exactly 1 problem. Status tracked by completion.
     manages rofi — migrate to dotfiles/ in T5e)
   - DMS (DankMaterialShell): `~/.config/hypr/dms/*.lua` are tool-generated
     outputs (do not edit); the real config is `~/.config/DankMaterialShell/
-    settings.json` — tracked at `dotfiles/dms/settings.json` and linked.
+    settings.json` — default source `dotfiles/dms/settings.json`, managed via
+    `modules.hypr.dms.settings` option (fromJSON default, toJSON output).
+    NOTE: DMS runs live and may rewrite settings.json on save (clobbers the
+    HM-managed file until next switch).
     Note: DMS migrated its config dir `~/.config/dms/` → `~/.config/
     DankMaterialShell/`
 
