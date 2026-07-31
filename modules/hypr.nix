@@ -52,6 +52,7 @@ in
     wayland.windowManager.hyprland = {
       enable = true;
       package = null; # system package (nixGL wrapper)
+      configType = "hyprlang";
 
       settings = {
         monitor = [ ", preferred, auto, auto" ];
