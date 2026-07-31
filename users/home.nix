@@ -1,4 +1,4 @@
-{ config, pkgs, nixgl, lib, ... }:
+{ config, pkgs, lib, ... }:
 
 {
   # User-specific configuration for user
@@ -8,12 +8,9 @@
   home.homeDirectory = "/home/pirackr";
 
   home.packages = with pkgs; [
-  ] ++ [ nixgl.packages.x86_64-linux.nixGLDefault ];
-
-  targets.genericLinux.nixGL.packages = nixgl.packages;
+  ];
 
   programs.kitty = {
-    package = (config.lib.nixGL.wrap pkgs.kitty);
     font.size = lib.mkForce 13;
   };
 
@@ -31,6 +28,10 @@
   # portal implementation found in lexicographical order, use the following:
   xdg.portal.config.common.default = "*";
 
+  # No /etc/dbus-1 on this machine; HM's dconf activation step (via
+  # dbus-run-session) would abort the whole switch.
+  dconf.enable = false;
+
  # User-specific configurations can override or extend common settings
   modules = {
     # Core modules
@@ -40,19 +41,14 @@
     k8s.enable = true;  # Enable Kubernetes tools
     emacs.enable = true;
     fcitx.enable = true;
-    
-    agents = {
-      enable = true;
-    };
 
     # UI modules (alternatively, can use ui.enable = true to enable all)
     ui = {
-      hyprland.enable = true;  # Hyprland window manager
       gtk.enable = true;       # GTK theme with Catppuccin
-      mako.enable = true;      # Mako notifications
-      waybar.enable = true;    # Waybar status bar
       rofi.enable = true;      # Rofi launcher
-      hyprlock.enable = true;  # Hyprlock screen locker
     };
+
+    # System hyprland config, tracked in the repo (dotfiles/hypr/)
+    hypr.enable = true;
   };
 }

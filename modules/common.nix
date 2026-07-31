@@ -21,6 +21,7 @@ in
     ./scripts
     ./rq-cli.nix
     ./ui
+    ./hypr.nix
   ];
 
   # This value determines the Home Manager release that your configuration is
@@ -88,7 +89,6 @@ in
       pkgs.podman
       pkgs.duckdb
       pkgs.rclone
-      pkgs.gitbutler 
     ])
     ++ lib.optionals pkgs.stdenv.isLinux (map dontCheck [
       pkgs.firefox

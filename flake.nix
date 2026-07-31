@@ -8,16 +8,18 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     flake-utils.url = "github:numtide/flake-utils";
-    nixgl.url   = "github:nix-community/nixGL";
     mac-app-util.url = "github:hraban/mac-app-util";
     peon-ping.url = "github:PeonPing/peon-ping";
     superpowers = {
       url = "github:obra/superpowers";
       flake = false;
     };
+    dms = {
+      url = "github:AvengeMedia/DankMaterialShell";
+    };
   };
 
-  outputs = { nixpkgs, home-manager, flake-utils, nixgl, mac-app-util, peon-ping, superpowers, ... }:
+  outputs = { nixpkgs, home-manager, flake-utils, mac-app-util, peon-ping, superpowers, dms, ... }:
     {
       homeConfigurations = {
         "pirackr@work" = home-manager.lib.homeManagerConfiguration {
@@ -73,8 +75,7 @@
             ./users/home.nix
           ];
           extraSpecialArgs = {
-            inherit nixpkgs superpowers;
-            nixgl = nixgl;
+            inherit nixpkgs superpowers dms;
           };
         };
       };
