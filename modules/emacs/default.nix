@@ -113,25 +113,6 @@ in
 
     # NOTE: no cmake here. nixpkgs ships epkgs.vterm with vterm-module.so
     # already built, so nothing compiles at runtime.
-    home.packages =
-      # Scala toolchain on PATH for Eglot/Metals and formatting
-      lib.optionals config.modules.emacs.scala.enable [
-        pkgs.metals
-        pkgs.sbt
-        pkgs.jdk
-        pkgs.scalafmt
-      ]
-      ++ lib.optional config.modules.emacs.haskell.enable (pkgs.buildEnv {
-        name = "haskell-tools";
-        paths = with pkgs.haskellPackages; [
-          ghc
-          ormolu
-          hoogle
-          cabal-install
-          haskell-language-server
-        ];
-        ignoreCollisions = true;
-      });
 
     # NOTE: eglot-booster has no EGLOT_BOOTSTRAP_EXEC setting -- it locates the
     # binary with (executable-find "emacs-lsp-booster"), which works because
