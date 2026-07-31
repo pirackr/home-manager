@@ -62,6 +62,10 @@ nix develop
   - `home.nix`: Linux home profile with nixGL wrapper and UI configuration
 - **modules/**: Modular configuration split by functionality
   - `common.nix`: Shared configuration imported by all users
+- **dotfiles/**: Plain, directly-editable config files symlinked into
+  place via `config.lib.file.mkOutOfStoreSymlink` (e.g. `dotfiles/emacs/`,
+  `dotfiles/dms/settings.json`). Edits apply on app reload without a
+  `home-manager switch`.
 - **tests/**: Shell scripts to validate configuration
 
 ### Module System
@@ -91,19 +95,14 @@ modules = {
 - **vim.nix**: Vim editor setup
 - **k8s.nix**: Kubernetes tools (kubectl, k9s, etc.)
 - **fcitx.nix**: Input method configuration (Linux only)
-- **emacs/**: Emacs configuration split into focused modules
-  - `default.nix`: Main entry point, imports all sub-modules, enables emacs daemon
-  - `emacs-init.nix`: Handles init.el generation
-  - `core.nix`: Core functionality (dired, exec-path, super-save, undo-fu, tree-sitter, jinx, flymake, which-key)
-  - `completion.nix`: Completion and search (vertico, consult, company, yasnippet, anzu, fzf)
-  - `editing.nix`: Editing features (move-text, treemacs, magit, forge, diff-hl, org-mode, apheleia)
-  - `development.nix`: Development tools (eglot, eglot-booster, dap-mode, language modes)
-  - `themes.nix`: Visual themes (catppuccin, doom-modeline, nerd-icons)
-  - `evil.nix`: Vim keybindings (evil mode)
-  - `haskell.nix`: Haskell language support
-  - `vterm.nix`: Virtual terminal support
-  - `languages/`: Language-specific configurations (nix, scala, python, go, terraform, yaml)
-  - `prelude.el`: Basic Emacs settings loaded from file (straight.el bootstrap)
+- **emacs/**: Emacs configuration
+  - `default.nix`: Enables Emacs, installs the package set via
+    `programs.emacs.extraPackages`, and symlinks `~/.emacs.d/init.el` +
+    `early-init.el` into the repo via `config.lib.file.mkOutOfStoreSymlink`
+  - The actual config lives in `dotfiles/emacs/` (`init.el`, `early-init.el`)
+    as plain directly-editable files — no `home-manager switch` needed for
+    content edits, just restart Emacs. Previously this was a generated
+    use-package DSL (`emacs-init.nix` + sub-modules) which is now retired.
 - **agents/**: AI agent integration (Claude Code)
   - `default.nix`: Unified MCP server config for supported agents, writes to `~/.mcp.json` and `~/.claude/settings.json`
   - `AGENTS.md`: Symlinked to `~/.claude/CLAUDE.md` for project-specific AI instructions

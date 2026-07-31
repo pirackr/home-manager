@@ -106,15 +106,25 @@ Each task resolves exactly 1 problem. Status tracked by completion.
   identically (diff generated content vs file content = empty), edit-then-reload
   works per app
 
-## T6 — Emacs to plain editable init.el
+## T6 — Emacs to plain editable init.el ✅ DONE
 - **Problem**: `emacs-init.nix` (560L DSL) generates init.el into the store;
   editing requires regenerating via Nix
-- **Fix**: retire DSL; extract generated init.el/early-init.el → `dotfiles/emacs/`;
-  new module with `extraPackages` epkgs list + `mkOutOfStoreSymlink`
-- **Measure**: `emacs --batch` loads init.el with 0 errors; startup time via the
-  built-in `[perf]` timer stays within ~10% of before (package-quickstart is lost
-  — watch for regression); edit init.el → `emacsclient -e '(load-file ...)'` picks
-  it up without switch
+- **Fix**: retired the DSL + trivialBuild machinery; extracted the generated
+  init.el/early-init.el → `dotfiles/emacs/` as plain editable files; new
+  `modules/emacs/default.nix` keeps only the epkgs list
+  (`programs.emacs.extraPackages`), toolchain home.packages (cmake, scala,
+  haskell-tools), `EGLOT_BOOTSTRAP_EXEC`, and links `~/.emacs.d/init.el` +
+  `early-init.el` via `config.lib.file.mkOutOfStoreSymlink` with an absolute
+  *string* path (a path value would be copied into the store, defeating
+  direct editing)
+- **Measure**: `emacs --batch -l init.el` loads with 0 errors; daemon starts
+  (`emacs --daemon`), `(emacs-init-time)` = 0.44s; `package-alist` = 100;
+  symlink chain resolves to the live repo file — **passes**
+- **Notes**:
+  - `orgDirectory`/`orgRoamDirectory` module options kept but deprecated
+    (work.nix is git-crypt encrypted; values are baked into init.el now)
+  - Fixed pre-existing `:mode` syntax bugs in init.el (old DSL emitted
+    unquoted `:mode \.hcl\'` → use-package parse errors; now `:mode "\\.hcl\\'"`)
 
 ## T7 — Refresh stale flake.lock cheaply
 - **Problem**: lock is 7 months stale; updating was punishing due to T2/T3

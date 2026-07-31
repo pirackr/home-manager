@@ -1,153 +1,132 @@
 { config, lib, pkgs, ... }:
 
+let
+  # Absolute string path (NOT a path value) so Nix does not copy the file
+  # into the store — the symlink must point at the live repo checkout.
+  dotfile = name:
+    "${config.home.homeDirectory}/.config/home-manager/dotfiles/emacs/${name}";
+in
 {
-  imports = [
-    ./emacs-init.nix
-    ./evil.nix
-    ./haskell.nix
-    ./core.nix
-    ./completion.nix
-    ./editing.nix
-    ./development.nix
-    ./themes.nix
-    ./vterm.nix
-  ];
-
   options.modules.emacs = {
     enable = lib.mkEnableOption "Emacs configuration";
     orgDirectory = lib.mkOption {
       type = lib.types.str;
       default = "/ssh:org.pirackr.xyz:/data/org/";
-      description = "Org directory used by Emacs org-mode.";
+      description = ''
+        Org directory used by Emacs org-mode.
+        Deprecated: edit `org-directory` in dotfiles/emacs/init.el directly.
+      '';
     };
     orgRoamDirectory = lib.mkOption {
       type = lib.types.str;
       default = "/ssh:org.pirackr.xyz:/data/org-roam";
-      description = "Org-roam directory used by Emacs.";
+      description = ''
+        Org-roam directory used by Emacs.
+        Deprecated: edit `org-roam-directory` in dotfiles/emacs/init.el directly.
+      '';
     };
   };
 
   config = lib.mkIf config.modules.emacs.enable {
     programs.emacs = {
       enable = true;
+      extraPackages = epkgs: [
+        # core
+        epkgs.exec-path-from-shell
+        epkgs.super-save
+        epkgs.undo-fu
+        epkgs.undo-fu-session
+        epkgs.editorconfig
+        epkgs.jinx
+        epkgs.treesit-auto
+        # completion
+        epkgs.vertico
+        epkgs.orderless
+        epkgs.marginalia
+        epkgs.consult
+        epkgs.corfu
+        epkgs.cape
+        epkgs.kind-icon
+        epkgs.yasnippet
+        epkgs.anzu
+        epkgs.bind-key
+        # editing
+        epkgs.move-text
+        epkgs.treemacs
+        epkgs.treemacs-nerd-icons
+        epkgs.treemacs-magit
+        epkgs.treemacs-icons-dired
+        epkgs.magit
+        epkgs.forge
+        epkgs.diff-hl
+        epkgs.org
+        epkgs.org-ql
+        epkgs.org-roam
+        epkgs.org-modern
+        epkgs.org-appear
+        epkgs.apheleia
+        # development
+        epkgs.eglot-booster
+        epkgs.dap-mode
+        # languages
+        epkgs.nix-mode
+        epkgs.poetry
+        (epkgs.scala-ts-mode or epkgs.scala-mode)
+        epkgs.sbt-mode
+        epkgs.hcl-mode
+        epkgs.terraform-mode
+        # themes
+        epkgs.catppuccin-theme
+        epkgs.doom-modeline
+        epkgs.nerd-icons
+        epkgs.nerd-icons-completion
+        # evil
+        epkgs.evil
+        epkgs.evil-leader
+        epkgs.evil-surround
+        epkgs.evil-collection
+        epkgs.treemacs-evil
+        epkgs.evil-org
+        # haskell
+        epkgs.haskell-mode
+        epkgs.haskell-ts-mode
+        epkgs.ormolu
+        epkgs.consult-hoogle
+        # vterm
+        epkgs.vterm
+      ];
+    };
 
-      # Enable the init configuration system
-      init = {
-        enable = true;
+    home.packages = [
+      # vterm requires cmake to compile its module
+      pkgs.cmake
+      # Scala toolchain on PATH for Eglot/Metals and formatting
+      pkgs.metals
+      pkgs.sbt
+      pkgs.jdk
+      pkgs.scalafmt
+      (pkgs.buildEnv {
+        name = "haskell-tools";
+        paths = with pkgs.haskellPackages; [
+          ghc
+          ormolu
+          hoogle
+          cabal-install
+          haskell-language-server
+        ];
+        ignoreCollisions = true;
+      })
+    ];
 
-        # Core usePackage configuration remains empty as all packages are now in focused modules
-        usePackage = {
-          # All package configurations moved to focused modules:
-          # - core.nix: dired, exec-path-from-shell, super-save, undo-fu, tree-sitter, jinx, flymake, which-key, editorconfig
-          # - completion.nix: vertico, consult, company, yasnippet, anzu, fzf
-          # - editing.nix: move-text, treemacs, magit, forge, diff-hl, org-mode, apheleia
-          # - development.nix: eglot, eglot-booster, dap-mode, scala-ts-mode, sbt-mode, go-ts-mode, poetry, yapfify, posframe, nix-mode, hcl-mode, terraform-mode
-          # - themes.nix: catppuccin-theme, doom-modeline, nerd-icons packages
-        };
+    home.sessionVariables.EGLOT_BOOTSTRAP_EXEC = "emacs-lsp-booster";
 
-        # Basic configuration in prelude (read from file)
-        prelude = builtins.readFile ./prelude.el;
-
-        # Additional global configuration
-        earlyInit = ''
-          ;; Performance optimizations
-          (setq gc-cons-threshold 100000000)  ;; 100mb during startup
-          (setq gc-cons-percentage 0.6)
-          (setq read-process-output-max (* 1024 1024))  ;; 1mb
-
-          ;; Defer file-name handlers during startup for faster I/O (restored after init)
-          (defvar hm--file-name-handler-alist file-name-handler-alist)
-          (setq file-name-handler-alist nil)
-          (add-hook 'emacs-startup-hook
-                    (lambda ()
-                      (setq file-name-handler-alist hm--file-name-handler-alist)
-                      (makunbound 'hm--file-name-handler-alist)))
-
-          ;; Native compilation settings
-          (when (fboundp 'native-comp-available-p)
-            (setq native-comp-async-report-warnings-errors 'silent)
-            (setq native-comp-jit-compilation t)
-            (setq native-comp-deferred-compilation t)
-            (setq native-comp-speed 2)
-            (setq native-comp-debug 0)
-            ;; Set native-comp cache directory to avoid permission issues
-            (when (fboundp 'startup-redirect-eln-cache)
-              (startup-redirect-eln-cache
-               (convert-standard-filename
-                (expand-file-name "var/eln-cache/" user-emacs-directory)))))
-        '';
-
-        postlude = ''
-
-          ;; Additional global settings
-          (setq backup-directory-alist `(("." . "~/.emacs.d/saves")))
-
-          ;; Native compilation information
-          (when (and (fboundp 'native-comp-available-p) (native-comp-available-p))
-            (message "Native compilation is available")
-            (setq comp-deferred-compilation t))
-
-          ;; Reset garbage collection after startup
-          (setq gc-cons-threshold 16777216)  ;; Reset to 16mb
-          (setq gc-cons-percentage 0.1)
-
-          ;; Enable which-key and editorconfig (using built-in packages)
-          (which-key-mode +1)
-          (editorconfig-mode 1)
-
-          ;; Report startup time and garbage collection count once Emacs finishes booting.
-          (add-hook 'emacs-startup-hook
-                    (lambda ()
-                      (message "[perf] Emacs ready in %.2fs (GCs: %d)"
-                               (float-time (time-subtract (current-time) before-init-time))
-                               gcs-done)))
-
-          ;; Lightweight command duration logger for interactive commands.
-          (defgroup hm-performance nil
-            "Home Manager performance helpers."
-            :group 'convenience)
-
-          (defcustom hm-command-timer-threshold 0.20
-            "Minimum number of seconds a command must take before it is logged."
-            :type 'number
-            :group 'hm-performance)
-
-          (defvar hm--command-timer-start nil
-            "Internal timestamp for the last command start time.")
-
-          (defvar hm--command-timer-last-command nil
-            "Internal reference to the command currently being timed.")
-
-          (defun hm--command-timer-pre ()
-            (setq hm--command-timer-start (current-time))
-            (setq hm--command-timer-last-command this-command))
-
-          (defun hm--command-timer-post ()
-            (when (and hm--command-timer-start hm--command-timer-last-command)
-              (let* ((end (current-time))
-                     (elapsed (float-time (time-subtract end hm--command-timer-start))))
-                (when (> elapsed hm-command-timer-threshold)
-                  (message "[perf] %s completed in %.3fs"
-                           hm--command-timer-last-command
-                           elapsed)))
-              (setq hm--command-timer-start nil)
-              (setq hm--command-timer-last-command nil)))
-
-          (define-minor-mode hm-command-timer-mode
-            "Global minor mode to report slow interactive commands."
-            :global t
-            (if hm-command-timer-mode
-                (progn
-                  (remove-hook 'pre-command-hook #'hm--command-timer-pre)
-                  (remove-hook 'post-command-hook #'hm--command-timer-post)
-                  (add-hook 'pre-command-hook #'hm--command-timer-pre)
-                  (add-hook 'post-command-hook #'hm--command-timer-post))
-              (remove-hook 'pre-command-hook #'hm--command-timer-pre)
-              (remove-hook 'post-command-hook #'hm--command-timer-post)))
-
-          (hm-command-timer-mode 1)
-        '';
-      };
+    # Directly editable config: symlinks point into the repo, so edits
+    # apply on restart without a `home-manager switch`.
+    home.file = {
+      ".emacs.d/init.el".source =
+        config.lib.file.mkOutOfStoreSymlink (dotfile "init.el");
+      ".emacs.d/early-init.el".source =
+        config.lib.file.mkOutOfStoreSymlink (dotfile "early-init.el");
     };
   };
 }
