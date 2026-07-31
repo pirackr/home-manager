@@ -98,8 +98,8 @@ in
     };
 
     home.packages = [
-      # vterm requires cmake to compile its module
-      pkgs.cmake
+      # NOTE: no cmake here. nixpkgs ships epkgs.vterm with vterm-module.so
+      # already built, so nothing compiles at runtime.
       # Scala toolchain on PATH for Eglot/Metals and formatting
       pkgs.metals
       pkgs.sbt
@@ -118,7 +118,9 @@ in
       })
     ];
 
-    home.sessionVariables.EGLOT_BOOTSTRAP_EXEC = "emacs-lsp-booster";
+    # NOTE: eglot-booster has no EGLOT_BOOTSTRAP_EXEC setting -- it locates the
+    # binary with (executable-find "emacs-lsp-booster"), which works because
+    # emacs-lsp-booster is in modules/common.nix's home.packages.
 
     # Directly editable config: symlinks point into the repo, so edits
     # apply on restart without a `home-manager switch`.

@@ -31,19 +31,21 @@ nix flake update
 
 ### Testing
 
-Run all tests:
+There is no test suite and no CI. Validation is manual:
+
 ```bash
-./tests/run-all-tests.sh
+# 1. does it eval + what would rebuild?
+nix build .#homeConfigurations."pirackr@work".activationPackage --dry-run
+
+# 2. any option warnings? (should print [ ])
+nix eval .#homeConfigurations."pirackr@work".config.warnings
+
+# 3. build without switching
+home-manager build --flake .#pirackr@work
 ```
 
-Run specific tests:
-```bash
-./tests/test-build.sh       # Test configuration builds successfully
-./tests/test-vim.sh         # Test vim module
-./tests/test-emacs.sh       # Test emacs module
-./tests/test-k8s.sh         # Test Kubernetes tools
-./tests/test-workspace.sh   # Test workspace script
-```
+Note `pirackr@home` *evaluates* fine on darwin (only building it needs a Linux
+builder), so both profiles can be eval-checked from either machine.
 
 ### Development Shell
 
@@ -56,17 +58,19 @@ nix develop
 
 ### Flake Structure
 
-- **flake.nix**: Entry point defining two homeConfigurations with platform-specific settings
-- **users/**: Per-user configuration files (work.nix is git-crypt encrypted)
-  - `work.nix`: macOS work profile with API keys (encrypted)
-  - `home.nix`: Linux home profile with nixGL wrapper and UI configuration
+- **flake.nix**: Entry point defining three homeConfigurations
+  (`pirackr@work` aarch64-darwin, `pirackr@home` x86_64-linux,
+  `dev@container` aarch64-linux)
+- **users/**: Per-user configuration files (work.nix is transcrypt-encrypted)
+  - `work.nix`: macOS work profile with API keys (encrypted at rest in git)
+  - `home.nix`: Linux home profile with the Hyprland/DMS desktop
+  - `container.nix`: devcontainer profile; imports nothing from `modules/`
 - **modules/**: Modular configuration split by functionality
-  - `common.nix`: Shared configuration imported by all users
+  - `common.nix`: Shared configuration imported by both `pirackr@*` profiles
 - **dotfiles/**: Plain, directly-editable config files symlinked into
   place via `config.lib.file.mkOutOfStoreSymlink` (e.g. `dotfiles/emacs/`,
   `dotfiles/dms/settings.json`). Edits apply on app reload without a
   `home-manager switch`.
-- **tests/**: Shell scripts to validate configuration
 
 ### Module System
 
@@ -103,25 +107,23 @@ modules = {
     as plain directly-editable files — no `home-manager switch` needed for
     content edits, just restart Emacs. Previously this was a generated
     use-package DSL (`emacs-init.nix` + sub-modules) which is now retired.
-- **agents/**: AI agent integration (Claude Code)
-  - `default.nix`: Unified MCP server config for supported agents, writes to `~/.mcp.json` and `~/.claude/settings.json`
-  - `AGENTS.md`: Symlinked to `~/.claude/CLAUDE.md` for project-specific AI instructions
 - **scripts/**: Utility scripts
-  - `quip2markdown`: Convert Quip documents to markdown
-  - `markdown2quip`: Convert markdown back to Quip
   - `splunk-query`: Query Splunk API
   - `workspace`: Multi-repo workspace manager with stow and git
-- **ui/**: Linux desktop environment (Hyprland-based)
-  - `hyprland.nix`: Hyprland window manager
+- **ui/**: Linux desktop bits that are not the compositor
   - `gtk.nix`: GTK theme with Catppuccin
-  - `mako.nix`: Notification daemon
-  - `waybar.nix`: Status bar
   - `rofi.nix`: Application launcher
-  - `hyprlock.nix`: Screen locker
+- **hypr.nix**: Hyprland + DankMaterialShell. The system owns the binaries
+  (`installHyprland`/`installDms` default `false`); this module owns the config.
+  DMS provides the bar, notifications and lock screen, which is why the old
+  `ui/{mako,waybar,hyprlock}.nix` modules were removed.
 
 ### Package Management
 
-Packages in common.nix are wrapped with `dontCheck` to skip test phases during local builds for faster iteration. This is a local helper function defined at the top of common.nix.
+Packages are installed unmodified so they stay substitutable from
+cache.nixos.org. A `dontCheck` overlay used to wrap every package here; it made
+every derivation unique and therefore uncached, turning each `nix flake update`
+into hours of local source builds. Do not reintroduce it.
 
 Platform-specific packages are added conditionally:
 ```nix
@@ -130,10 +132,15 @@ Platform-specific packages are added conditionally:
 
 ### Security
 
-- **git-crypt**: Sensitive files are encrypted (configured in .gitattributes)
-- Currently encrypted: `users/work.nix` (contains API keys)
-- **SOPS**: Additional secrets in `secrets/` directory (`.sops.yaml` config at root)
-- Never commit unencrypted secrets or API keys
+- **transcrypt** (not git-crypt, despite the `git-crypt-key` filename) encrypts
+  files matched in `.gitattributes` — currently `users/work.nix`.
+- Encryption is **at rest in git only**. The working tree is plaintext, and
+  anything in `home.sessionVariables` is rendered into a world-readable store
+  path (`hm-session-vars.sh`, mode 444) and retained in every past generation.
+  Do not put secrets in `sessionVariables`; read them from a mode-0600 file at
+  runtime instead (see `modules/scripts/splunk-query`, which reads
+  `~/.splunk-query-cli/.env`).
+- Never commit unencrypted secrets or API keys.
 
 ### Key Technologies
 
@@ -158,10 +165,10 @@ User-specific variables go in users/*.nix (e.g., ANTHROPIC_API_KEY in work.nix).
 
 Add to common.nix for all users:
 ```nix
-home.packages = (map dontCheck [
+home.packages = [
   pkgs.your-package
   ...
-]);
+];
 ```
 
 Or add to specific user file (users/work.nix or users/home.nix).
@@ -179,8 +186,7 @@ The work profile (macOS) uses mac-app-util for proper application integration an
 ### Linux-Specific Configuration
 
 The home profile (Linux) uses:
-- nixGL wrapper for OpenGL applications (kitty)
-- Full UI stack (Hyprland, GTK, waybar, etc.)
+- Hyprland + DankMaterialShell (system-provided binaries), GTK, rofi
 - systemd services for background tasks
 - xdg-portal configuration
 
@@ -199,5 +205,7 @@ User-level nix.conf is generated at ~/.config/nix/nix.conf with:
 
 ## File Notes
 
-- `CLAUDE.md` at root is a symlink to `.agents/AGENTS.md`
-- No CI/CD pipeline; all testing is local via shell scripts in `tests/`
+- `CLAUDE.md` and `AGENTS.md` at root are both real files with overlapping
+  content. `refactor.md` holds the current audit + speed notes; `tasks.md`
+  tracks the refactor task status.
+- No CI/CD pipeline and no test suite; validation is manual (see Testing above)

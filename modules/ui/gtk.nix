@@ -6,11 +6,10 @@
   };
 
   config = lib.mkIf config.modules.ui.gtk.enable {
-    home.packages = with pkgs; [
-      catppuccin-gtk
-      papirus-icon-theme
-      catppuccin-cursors
-    ];
+    # NOTE: no home.packages here. HM's gtk module installs whatever is set as
+    # theme/iconTheme/cursorTheme.package below. Listing them again installed
+    # each twice -- and bare `catppuccin-cursors` is the frappeBlue set, not the
+    # frappeDark one used below and in XCURSOR_THEME, so it was dead weight.
 
     gtk = {
       enable = true;

@@ -1,16 +1,24 @@
 { config, lib, pkgs, ... }:
 
 let
-  # Base path for scripts (for runtime reading)
-  scriptsPath = "${config.home.homeDirectory}/.config/home-manager/modules/scripts";
-
   # Create script packages
   scriptPackages = {
     splunk-query = pkgs.writeScriptBin "splunk-query"
       (builtins.readFile ./splunk-query);
-workspace = pkgs.writeShellApplication {
+
+    workspace = pkgs.writeShellApplication {
       name = "workspace";
-      runtimeInputs = [ pkgs.stow pkgs.git pkgs.coreutils ];
+      # findutils/gnugrep: the script uses find(1) and grep(1), which are in
+      # neither coreutils nor the other inputs. writeShellApplication prepends
+      # to PATH rather than replacing it, so without these they silently
+      # resolved to BSD find/grep on darwin.
+      runtimeInputs = [
+        pkgs.stow
+        pkgs.git
+        pkgs.coreutils
+        pkgs.findutils
+        pkgs.gnugrep
+      ];
       text = builtins.readFile ./workspace;
     };
   };

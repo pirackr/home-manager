@@ -140,12 +140,15 @@
     enable = true;
   };
 
+  # This generated ~/.config/nix/nix.conf is load-bearing: /etc/nix/nix.conf has
+  # only build-users-group, so `nix-command flakes` comes from here.
+  # `enable = true` is the HM default, and `pure-eval = false` was a no-op --
+  # pure eval is the flake default, so nix ignores it (verified via
+  # `nix config show`: pure-eval = true despite the file saying otherwise).
   nix = {
-    enable = true;
     package = pkgs.nix;
     settings = {
       experimental-features = [ "nix-command" "flakes" ];
-      pure-eval = false;
       max-jobs = "auto";
       cores = 0;
     };
