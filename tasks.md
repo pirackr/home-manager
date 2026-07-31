@@ -53,13 +53,16 @@ Each task resolves exactly 1 problem. Status tracked by completion.
   Kept gtk + rofi (rofi bound in hyprland.lua MOD+D; gtk themes
   rofi/firefox/fcitx5)
 
-## T2 — No more source rebuilds after flake update
+## T2 — No more source rebuilds after flake update ✅ DONE
 - **Problem**: `dontCheck` map wraps every package in `overrideAttrs` → drvs not on
   cache.nixos.org → hours of local builds (firefox, podman, azure-cli, nodejs…)
   after every nixpkgs bump
-- **Fix**: drop the `dontCheck` helper + map in modules/common.nix
-- **Measure**: `nix build ... --dry-run` shows 0 local builds (all substitutable);
-  after `nix flake update` a full `home-manager switch` finishes < 15 min
+- **Fix**: dropped the `dontCheck` helper + map in modules/common.nix; packages
+  now build unmodified → all substitutable
+- **Measure**: `nix build ... --dry-run` shows 0 local package source builds
+  (only cheap per-user `*-fish-completions.drv` + activation plumbing);
+  28 paths fetched (197 MiB) — **passes**; after `nix flake update` a full
+  `home-manager switch` finishes < 15 min
 
 ## T3 — Trim texlive activation bloat
 - **Problem**: `scheme-full` = ~4GB + ~3000 bin symlinks re-linked on every switch

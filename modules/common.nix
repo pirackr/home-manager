@@ -1,15 +1,5 @@
 { config, pkgs, lib, ... }:
 
-let
-  # Local helper to disable check phases when building packages
-  dontCheck = drv:
-    if lib.isDerivation drv then
-      drv.overrideAttrs (_: {
-        doCheck = false;
-        doInstallCheck = false;
-      })
-    else drv;
-in
 {
   imports = [
     ./git.nix
@@ -35,10 +25,8 @@ in
   home.stateVersion = "24.11"; # Please rea the comment before changing.
 
   # The home.packages option allows you to install Nix packages into your
-  # environment. We wrap packages with `pkgs.dontCheck` to skip checkPhase tests
-  # during local builds.
-  home.packages =
-    (map dontCheck [
+  # environment.
+  home.packages = [
       pkgs.fastfetch
       pkgs.nix-prefetch-github
       pkgs.nixpkgs-fmt
@@ -90,14 +78,14 @@ in
       pkgs.podman
       pkgs.duckdb
       pkgs.rclone
-    ])
-    ++ lib.optionals pkgs.stdenv.isLinux (map dontCheck [
+    ]
+    ++ lib.optionals pkgs.stdenv.isLinux [
       pkgs.firefox
       pkgs.pcmanfm
       pkgs.pwvucontrol
       pkgs.lm_sensors
       pkgs.wallutils
-    ]);
+    ];
 
   # Font configuration for proper emoji support
   # NOTE: fontconfig should be installed as systemPackages in NixOS configuration:
