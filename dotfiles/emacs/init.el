@@ -259,8 +259,16 @@
           ("RET" . corfu-insert)
           ("TAB" . corfu-complete)
           )
-  :defer t
-  :config
+  ;; NOTE: `:demand t', not `:defer'. `global-corfu-mode' is what makes corfu
+  ;; active and it must run at startup, so there is nothing to defer to.
+  ;; Previously this block had `:defer t' whose only trigger was the
+  ;; `:bind (:map corfu-map ...)' above -- but corfu-map does not exist until
+  ;; corfu loads, so nothing ever loaded it, `global-corfu-mode' never ran, and
+  ;; corfu/cape/kind-icon were installed but dead.
+  ;; Settings go in `:init' (before the load) so they are in effect when
+  ;; `global-corfu-mode' turns corfu on in the first buffer, not after.
+  :demand t
+  :init
   ;; Default to manual completion to avoid CAPF churn in every buffer.
   (setq corfu-auto nil)
   (setq corfu-auto-delay 0.12)
@@ -277,7 +285,8 @@
   (setq corfu-quit-at-boundary t)
   (setq corfu-quit-no-match t)
 
-  ;; Enable corfu globally
+  :config
+  ;; Enable corfu globally (corfu is loaded by now, thanks to `:demand t').
   (global-corfu-mode 1)
 
   ;; Bind TAB to completion in all buffers
