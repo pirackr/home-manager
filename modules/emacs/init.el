@@ -622,16 +622,19 @@
        "DONE(d/!)" "KILL(k/!)")))
   (setq org-log-done 'time)
 
-  (defun my/org-set-started-when-wip ()
-    "Set STARTED when an entry enters WIP for the first time.
-Use an active timestamp so the start time appears in the org-agenda timeline."
-    (when (and (string= org-state "WIP")
-            (not (org-entry-get nil "STARTED")))
-      (org-entry-put nil "STARTED" (format-time-string "<%Y-%m-%d %a %H:%M>"))))
+  (defun my/org-set-wip-metadata ()
+    "Set WIP metadata when an entry enters WIP.
+Set STARTED once, and schedule the entry for today when it is not already
+scheduled, so it appears in today's agenda."
+    (when (string= org-state "WIP")
+      (unless (org-entry-get nil "STARTED")
+        (org-entry-put nil "STARTED" (format-time-string "<%Y-%m-%d %a %H:%M>")))
+      (unless (org-entry-get nil "SCHEDULED")
+        (org-schedule nil (format-time-string "%Y-%m-%d")))))
 
   (defun my/org-set-state-timestamps ()
     "Set timestamps for state transitions that should appear in agenda."
-    (my/org-set-started-when-wip))
+    (my/org-set-wip-metadata))
   (add-hook 'org-after-todo-state-change-hook #'my/org-set-state-timestamps)
 
   (setq org-todo-keyword-faces
