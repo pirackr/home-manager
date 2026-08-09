@@ -23,10 +23,9 @@ in
     scala.enable = lib.mkEnableOption "Scala toolchain (metals, sbt, jdk, scalafmt)";
     orgDirectory = lib.mkOption {
       type = lib.types.str;
-      default = "/ssh:org.pirackr.xyz:/data/org/";
+      default = "~/org";
       description = ''
         Org directory used by Emacs org-mode.
-        Deprecated: edit `org-directory` in modules/emacs/init.el directly.
       '';
     };
     orgRoamDirectory = lib.mkOption {
@@ -125,12 +124,17 @@ in
     # "*ERROR*: Terminal type xterm-kitty is not defined". `~/.terminfo` is
     # always searched (and works for the systemd daemon, whose environment has
     # no TERMINFO_DIRS), so symlink the entry from the kitty package in store.
-    home.file.".terminfo/x/xterm-kitty".source =
-      "${pkgs.kitty.terminfo}/share/terminfo/x/xterm-kitty";
-
-    # Directly editable config: symlinks point into the repo, so edits
-    # apply on restart without a `home-manager switch`.
     home.file = {
+      ".terminfo/x/xterm-kitty".source =
+        "${pkgs.kitty.terminfo}/share/terminfo/x/xterm-kitty";
+
+      # Per-user Emacs settings generated from users/*.nix.
+      ".emacs.d/hm-settings.el".text = ''
+        (setq org-directory ${builtins.toJSON config.modules.emacs.orgDirectory})
+      '';
+
+      # Directly editable config: symlinks point into the repo, so edits
+      # apply on restart without a `home-manager switch`.
       ".emacs.d/init.el".source =
         config.lib.file.mkOutOfStoreSymlink (dotfile "init.el");
       ".emacs.d/early-init.el".source =

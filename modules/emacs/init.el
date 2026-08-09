@@ -96,6 +96,9 @@
 (setq user-full-name "Pirackr"
   user-mail-address "pirackr@gmail.com")
 
+;; Load Home Manager-generated per-user settings.
+(load (expand-file-name "hm-settings.el" user-emacs-directory) t t)
+
 ;; Always load newest byte code
 (setq load-prefer-newer t)
 
@@ -289,7 +292,10 @@
   (setq corfu-on-exact-match nil)
   (setq corfu-echo-documentation 0.25)
   (setq tab-always-indent 'complete)
-  (setq corfu-quit-at-boundary t)
+  ;; `t' quits the popup at every path separator, which breaks cape-file path
+  ;; completion (each `/' you type past closes the popup). `separator' keeps
+  ;; it open across boundaries but still quits on Corfu's own separator char.
+  (setq corfu-quit-at-boundary 'separator)
   (setq corfu-quit-no-match t)
 
   :config
@@ -741,11 +747,8 @@ Use an active timestamp so the start time appears in the org-agenda timeline."
           (widen)
           (or (outline-next-heading) (point-max))))))
 
-  (setq org-directory
-    (let ((path "/ssh:org.pirackr.xyz:/data/org/"))
-      (if (string-prefix-p "~/" path)
-        (expand-file-name path)
-        path)))
+  (unless (bound-and-true-p org-directory)
+    (setq org-directory (expand-file-name "~/org")))
 
   (defun my/org-files-up-to-depth (directory max-depth)
     "Return .org files under DIRECTORY, descending at most MAX-DEPTH levels."
@@ -809,7 +812,12 @@ Use an active timestamp so the start time appears in the org-agenda timeline."
                                             (org-agenda-sorting-strategy '(time-up category-up priority-down))
                                             (org-agenda-skip-deadline-prewarning-if-scheduled t))
                                           )
-                                         (alltodo ""
+                                         (todo "NEXT"
+                                           ((org-agenda-overriding-header "󰒭 Next")
+                                             (org-agenda-sorting-strategy '(priority-down category-up))))
+                                         ;; `alltodo' excludes finished TODO states, so use a tags
+                                         ;; match that includes every heading with a TODO keyword.
+                                         (tags "TODO<>\"\""
                                            ((org-agenda-overriding-header "󰄬 Completed")
                                              (org-agenda-skip-function 'my/org-agenda-skip-unless-done-closed-today)
                                              (org-agenda-sorting-strategy '(category-up priority-down))))
