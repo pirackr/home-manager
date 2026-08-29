@@ -18,6 +18,12 @@
     # Plain `false' overrides the mkDefault; no mkForce needed.
     programs.man.generateCaches = false;
 
+    # The `tmuxify` launcher lives in a directly testable Fish file so it can
+    # be unit-tested (see tests/tmuxify.fish) instead of living embedded in this
+    # Nix module. Home Manager's fish module can only install functions whose
+    # body is inlined, so install the .fish file directly into fish/functions.
+    xdg.configFile."fish/functions/tmuxify.fish".source = ../modules/fish/tmuxify.fish;
+
     programs.fish = {
       enable = true;
       shellAliases = {
@@ -25,11 +31,13 @@
         ccusage = "npx ccusage";
         claude = "npx @anthropic-ai/claude-code";
         codex = "npx  @openai/codex";
-        pi = "npx  @earendil-works/pi-coding-agent";
         opencode = "npx  opencode-ai@latest";
         openspec = "npx @fission-ai/openspec";
         devcontainer = "npx @devcontainers/cli";
         e = "emacsclient -nw";
+      };
+      functions = {
+        pi = "npx @earendil-works/pi-coding-agent $argv";
       };
       interactiveShellInit = ''
         set fish_greeting # Disable greeting
