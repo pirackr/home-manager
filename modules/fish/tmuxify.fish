@@ -17,6 +17,10 @@ function tmuxify
     if test (count $argv) -lt 1
         return 0
     end
+    if not type -q tmux
+        echo "tmuxify: tmux is not available on PATH" >&2
+        return 1
+    end
 
     # Classify the invocation. Only an exact first argument of `pi` selects the
     # Pi convention; everything else stays generic so tmuxify stays non-Pi.
@@ -25,30 +29,36 @@ function tmuxify
         set prefix pi
     end
 
-    # Escape each argument with Fish before joining the wrapper command. The
-    # escaped tokens round-trip through the child shell byte-for-byte, so
-    # whitespace, quotes, semicolons, dollar signs, and globs arrive intact.
-    set -l invocations
-    for _arg in $argv
-        set invocations $invocations (string escape $_arg)
-    end
-    set invocations (string join ' ' $invocations)
-
-    # Inner command the child shell runs: run argv (function-aware) when
-    # present, then tear down the session idempotently. Kept free of single
-    # quotes because it is single-quoted when embedded in the wrapper.
-    set -l script "if test (count \$argv) -ge 1; \$argv; end; tmux kill-session -t"
+    # Keep the requested command in a separate login Fish so shell-terminating
+    # builtins such as `exit` and `exec` cannot bypass the lifecycle owner. The
+    # outer Fish owns an EXIT trap that tears down the whole tmux session while
+    # preserving the requested command's status. A missing session is already
+    # clean, so cleanup output/status is intentionally ignored.
+    set -l command_script '$argv'
+    set -l lifecycle_script (string join '; ' \
+        'set -l command_script $argv[1]' \
+        'set -g __tmuxify_cleanup_session $argv[2]' \
+        'trap "tmux kill-session -t $__tmuxify_cleanup_session >/dev/null 2>&1" EXIT' \
+        'fish -l -c "$command_script" $argv[3..-1]' \
+        'exit $status')
 
     set -l session_id ""
     set -l session_name ""
     while true
         set session_id (printf '%04x' (random))
         set session_name "$prefix-$session_id"
+
+        # Pass every wrapper token separately, then escape only for the tmux
+        # shell-command boundary. Raw user argv is never flattened into eval.
+        set -l wrapper_argv fish -c "$lifecycle_script" "$command_script" "$session_name" $argv
         if test $prefix = pi
-            set wrapper "env PI_SESSION_ID=$session_id fish -l -c '$script $session_name' $invocations"
-        else
-            set wrapper "fish -l -c '$script $session_name' $invocations"
+            set wrapper_argv env "PI_SESSION_ID=$session_id" $wrapper_argv
         end
+        set -l escaped_wrapper
+        for _arg in $wrapper_argv
+            set escaped_wrapper $escaped_wrapper (string escape -- "$_arg")
+        end
+        set -l wrapper (string join ' ' -- $escaped_wrapper)
 
         # Use tmux new-session itself as the atomic collision check. Retry only
         # on a duplicate-session error; report any other creation failure now.
@@ -57,7 +67,7 @@ function tmuxify
         if test $status -eq 0
             break
         end
-        if not string match -r "duplicate" -- "$err"
+        if not string match -qr "duplicate" -- "$err"
             echo "tmuxify: could not start tmux session $session_name: $err" >&2
             return 1
         end

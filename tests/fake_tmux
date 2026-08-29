@@ -5,6 +5,8 @@
 #   * with TMUX_DUPLICATE=1 it returns a non-zero "duplicate" status on the
 #     first new-session and 0 on the next (drives the collision retry)
 #   * with $TMUX_FAIL=<subcommand> it exits 1 for that subcommand
+#   * with TMUX_KILL_MISSING=1, kill-session behaves like real tmux: it emits
+#     an error and exits 1
 #   * otherwise exits 0
 echo "$@" >> "$TMUX_CALL_LOG"
 
@@ -19,11 +21,9 @@ if [ "$1" = "new-session" ]; then
     fi
 fi
 
-if [ "$1" = "kill-session" ]; then
-    if [ "${TMUX_KILL_MISSING:-0}" = "1" ]; then
-        echo "no session" >&2
-    fi
-    exit 0
+if [ "$1" = "kill-session" ] && [ "${TMUX_KILL_MISSING:-0}" = "1" ]; then
+    echo "can't find session" >&2
+    exit 1
 fi
 
 if [ -n "$TMUX_FAIL" ] && [ "$1" = "$TMUX_FAIL" ]; then
