@@ -164,6 +164,11 @@ if test -n "$id"
 else
     fail 'escaped: wrapper has no PI_SESSION_ID'
 end
+if string match -rq '(^|[[:space:]])command[[:space:]]+env[[:space:]]+PI_SESSION_ID=' -- "$wrapped"
+    ok 'pi: wrapper bypasses a shell env wrapper'
+else
+    fail 'pi: wrapper must invoke env via command for TTY safety'
+end
 if has "^new-session -d -s pi-$id -n main "
     ok 'pi: session name and PI_SESSION_ID use the same id'
 else

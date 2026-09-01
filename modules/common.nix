@@ -9,6 +9,8 @@
     ./emacs/default.nix
     ./k8s.nix
     ./kitty.nix
+    ./pi/default.nix
+    ./dms-codex/default.nix
     ./fcitx.nix
     ./rq-cli.nix
     ./ui
@@ -72,8 +74,24 @@
       #     texlive.withPackages (ps: with ps; [ scheme-small wrapfig capt-of latexmk ])'
       pkgs.tree
       pkgs.podman
+      # Docker compatibility for tools that shell out to `docker compose`
+      # (e.g. Harbor / terminal-bench). `podman-docker` was dropped from
+      # nixpkgs, so provide the same `docker` -> podman wrapper ourselves.
+      (pkgs.writeShellScriptBin "docker" ''
+        exec "${pkgs.podman}/bin/podman" "$@"
+      '')
+      # Compose provider that `podman compose` delegates to. Must be real
+      # docker-compose — podman-compose rejects Harbor's `docker compose` flags
+      # (--project-directory, stacked -f overrides).
+      pkgs.docker-compose
       pkgs.duckdb
       pkgs.rclone
+      pkgs.nmap
+      pkgs.tcpdump
+    ]
+    # FreeBSD/KVM test VMs for gig (x86_64-linux only)
+    ++ lib.optionals pkgs.stdenv.isLinux [
+      pkgs.qemu_kvm
     ];
 
   # Font configuration for proper emoji support
@@ -158,6 +176,46 @@
       experimental-features = [ "nix-command" "flakes" ];
       max-jobs = "auto";
       cores = 0;
+    };
+  };
+
+  # Enable podman socket for rootless containers (Linux only)
+  services.podman = lib.mkIf pkgs.stdenv.isLinux {
+    enable = true;
+  };
+
+  # Podman API socket and service (Linux only)
+  systemd.user.services.podman = lib.mkIf pkgs.stdenv.isLinux {
+    Unit = {
+      Description = "Podman API Service";
+      Requires = [ "podman.socket" ];
+      After = [ "podman.socket" ];
+      Documentation = [ "man:podman-system-service(1)" ];
+      StartLimitIntervalSec = 0;
+    };
+    Service = {
+      Delegate = true;
+      Type = "exec";
+      KillMode = "process";
+      Environment = [ "LOGGING=\"--log-level=info\"" ];
+      ExecStart = "${pkgs.podman}/bin/podman \$LOGGING system service";
+    };
+    Install = {
+      WantedBy = [ "default.target" ];
+    };
+  };
+
+  systemd.user.sockets.podman = lib.mkIf pkgs.stdenv.isLinux {
+    Unit = {
+      Description = "Podman API Socket";
+      Documentation = [ "man:podman-system-service(1)" ];
+    };
+    Socket = {
+      ListenStream = "%t/podman/podman.sock";
+      SocketMode = "0660";
+    };
+    Install = {
+      WantedBy = [ "sockets.target" ];
     };
   };
 

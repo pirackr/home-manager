@@ -609,6 +609,7 @@
         "clipboard",
         "cpuUsage",
         "memUsage",
+        "codexLimit",
         "notificationButton",
         "battery",
         "controlCenterButton"

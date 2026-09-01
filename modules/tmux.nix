@@ -27,6 +27,11 @@ in
         set -g extended-keys on
         set -g extended-keys-format csi-u
 
+        # Keep manually-set window names (e.g. pi's "<folder>: <intention>").
+        # Without this, tmux lets programs overwrite the name via title
+        # escapes as soon as they redraw.
+        set -g allow-rename off
+
         # Reload config file
         bind r source-file ~/.config/tmux/tmux.conf \; display-message "Config reloaded!"
 

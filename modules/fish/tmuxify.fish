@@ -52,7 +52,10 @@ function tmuxify
         # shell-command boundary. Raw user argv is never flattened into eval.
         set -l wrapper_argv fish -c "$lifecycle_script" "$command_script" "$session_name" $argv
         if test $prefix = pi
-            set wrapper_argv env "PI_SESSION_ID=$session_id" $wrapper_argv
+            # `grc` installs an `env` function that pipes its child through a
+            # formatter, so Pi no longer sees a TTY. Bypass it to preserve
+            # Pi's interactive TUI in the new pane.
+            set wrapper_argv command env "PI_SESSION_ID=$session_id" $wrapper_argv
         end
         set -l escaped_wrapper
         for _arg in $wrapper_argv

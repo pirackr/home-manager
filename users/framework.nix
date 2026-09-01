@@ -8,6 +8,8 @@
   home.homeDirectory = "/home/pirackr";
 
   home.packages = with pkgs; [
+    gvfs
+    xfconf
     firefox
     lm_sensors
     doppler
@@ -16,7 +18,54 @@
     thunar-media-tags-plugin
     thunar-volman
     nvtopPackages.full
+    ddgr
+    rsync
+    which
+    texlive.combined.scheme-basic
+    zathura
+
+    # network diagnosis (used for homelab/router debugging)
+    dnsutils # dig, nslookup, host
+    tcpdump
   ];
+
+  home.sessionVariables.GIO_EXTRA_MODULES = "${pkgs.gvfs}/lib/gio/modules";
+  xdg.systemDirs.data = [ "${pkgs.gvfs}/share" ];
+
+  systemd.user.services.xfconfd = {
+    Unit = {
+      Description = "Xfce configuration service";
+      After = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = "${pkgs.xfconf}/lib/xfce4/xfconf/xfconfd";
+      Restart = "always";
+      RestartSec = 1;
+    };
+    Install.WantedBy = [ "graphical-session.target" "default.target" ];
+  };
+
+  # Nix gvfs D-Bus activated services (replaces Arch gvfs systemd units)
+  systemd.user.services.gvfs-daemon = {
+    Unit = { Description = "Virtual filesystem service"; PartOf = [ "graphical-session.target" ]; };
+    Service = { Type = "dbus"; BusName = "org.gtk.vfs.Daemon"; ExecStart = "${pkgs.gvfs}/libexec/gvfsd"; Slice = "session.slice"; };
+  };
+  systemd.user.services.gvfs-mtp-volume-monitor = {
+    Unit = { Description = "Virtual filesystem service - Media Transfer Protocol monitor"; PartOf = [ "graphical-session.target" ]; };
+    Service = { Type = "dbus"; BusName = "org.gtk.vfs.MTPVolumeMonitor"; ExecStart = "${pkgs.gvfs}/libexec/gvfs-mtp-volume-monitor"; Slice = "session.slice"; };
+  };
+  systemd.user.services.gvfs-udisks2-volume-monitor = {
+    Unit = { Description = "Virtual filesystem service - disk device monitor"; PartOf = [ "graphical-session.target" ]; };
+    Service = { Type = "dbus"; BusName = "org.gtk.vfs.UDisks2VolumeMonitor"; ExecStart = "${pkgs.gvfs}/libexec/gvfs-udisks2-volume-monitor"; Slice = "session.slice"; };
+  };
+  systemd.user.services.gvfs-afc-volume-monitor = {
+    Unit = { Description = "Virtual filesystem service - Apple File Conduit monitor"; PartOf = [ "graphical-session.target" ]; };
+    Service = { Type = "dbus"; BusName = "org.gtk.vfs.AfcVolumeMonitor"; ExecStart = "${pkgs.gvfs}/libexec/gvfs-afc-volume-monitor"; Slice = "session.slice"; };
+  };
+  systemd.user.services.gvfs-gphoto2-volume-monitor = {
+    Unit = { Description = "Virtual filesystem service - GPhoto2 monitor"; PartOf = [ "graphical-session.target" ]; };
+    Service = { Type = "dbus"; BusName = "org.gtk.vfs.GPhoto2VolumeMonitor"; ExecStart = "${pkgs.gvfs}/libexec/gvfs-gphoto2-volume-monitor"; Slice = "session.slice"; };
+  };
 
   programs.git.settings.user = {
     name = "pirackr";
@@ -44,7 +93,11 @@
     tmux.enable = true;  # tmux binary + config via programs.tmux
     k8s.enable = true;  # Enable Kubernetes tools
     kitty.enable = true; # Kitty config via programs.kitty (system binary)
+    pi.enable = true;    # pi extension: name tmux window after first prompt
+    dms-codex.enable = true; # DMS bar widget: Codex 5h/weekly limits from pi auth
     emacs.enable = true;
+    emacs.orgDirectory = "~/Working/planning";
+    emacs.orgRoamDirectory = "~/Working/memory/notes";
     fcitx.enable = true;
 
     # UI modules (alternatively, can use ui.enable = true to enable all)

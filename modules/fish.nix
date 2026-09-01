@@ -18,6 +18,15 @@
     # Plain `false' overrides the mkDefault; no mkForce needed.
     programs.man.generateCaches = false;
 
+    # Fish does not source /etc/profile.d automatically. Load Nix from an
+    # early conf.d file so the profile is available before plugin-*.fish runs,
+    # including in non-interactive SSH/SFTP sessions.
+    xdg.configFile."fish/conf.d/00-nix-profile.fish".text = ''
+      if test -n "$HOME"; and not set -q __ETC_PROFILE_NIX_SOURCED; and test -f /etc/profile.d/nix-daemon.fish
+        source /etc/profile.d/nix-daemon.fish
+      end
+    '';
+
     # The `tmuxify` launcher lives in a directly testable Fish file so it can
     # be unit-tested (see tests/tmuxify.fish) instead of living embedded in this
     # Nix module. Home Manager's fish module can only install functions whose

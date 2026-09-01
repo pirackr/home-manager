@@ -1,0 +1,13 @@
+{
+  "id": "codexLimit",
+  "name": "Codex Limit",
+  "description": "Shows Codex 5h + weekly limits from pi auth (~/.pi/agent/auth.json)",
+  "version": "1.0.0",
+  "author": "pirackr",
+  "icon": "code",
+  "type": "widget",
+  "component": "./CodexLimit.qml",
+  "settings": "./CodexSettings.qml",
+  "permissions": ["settings_read", "settings_write"],
+  "capabilities": ["dankbar-widget"]
+}

@@ -63,7 +63,7 @@ in
           "QT_QPA_PLATFORM, wayland"
         ];
 
-        exec-once = [ "dms run" ];
+        exec-once = [ "dms run" "thunar --daemon" ];
 
         general = {
           gaps_in = 5;
