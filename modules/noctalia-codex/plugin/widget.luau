@@ -25,6 +25,17 @@ local function fmtDuration(sec)
   return string.format("%dh%02dm", h, m)
 end
 
+-- The API gives reset_at as a Unix timestamp. Show it in the local timezone so
+-- a weekly reset reads "Sep 9 at 14:30", rather than an unhelpful multi-day span.
+local function fmtResetAt(epoch)
+  if type(epoch) ~= "number" then return nil end
+  local month = os.date("%b", epoch)
+  local day = tonumber(os.date("%d", epoch))
+  local time = os.date("%H:%M", epoch)
+  if not month or not day or not time then return nil end
+  return string.format("%s %d at %s", month, day, time)
+end
+
 local function decodeJson(s)
   local ok, v = pcall(noctalia.json.decode, s)
   if ok and v ~= nil then return v end
@@ -54,12 +65,12 @@ local function colorFor(remaining)
   return "on_surface"
 end
 
--- A compact stat chip: subdued window label, colored remaining value, vertical meter.
+-- CPU-style compact stat chip: vertical meter first, then its text.
 local function statChip(label, used, remaining, role)
   return ui.row({ align = "center", gap = 3 }, {
+    ui.progress({ progress = remaining, fill = role, track = "on_surface/0.25", width = 4, height = 12, radius = 2 }),
     ui.label({ text = label, fontSize = 10, color = "on_surface/0.60" }),
     ui.label({ text = fmtRemaining(used), color = role }),
-    ui.progress({ progress = remaining, fill = role, track = "on_surface/0.25", width = 4, height = 12, radius = 2 }),
   })
 end
 
@@ -67,16 +78,18 @@ end
 local function buildTooltip(j, pLabel, sLabel, pu, su)
   local lines = { string.format("Plan: %s", tostring(j["plan"] or "?")) }
   table.insert(lines, string.format("%s window: %s remaining", pLabel, fmtRemaining(pu)))
-  if j["primary_reset_after"] ~= nil then
+  local primaryReset = fmtResetAt(j["primary_reset_at"])
+  if primaryReset then
+    table.insert(lines, string.format("  resets %s", primaryReset))
+  elseif j["primary_reset_after"] ~= nil then
     table.insert(lines, string.format("  resets in %s", fmtDuration(j["primary_reset_after"])))
-  elseif j["primary_reset_at"] then
-    table.insert(lines, string.format("  resets at %s", tostring(j["primary_reset_at"])))
   end
   table.insert(lines, string.format("%s window: %s remaining", sLabel, fmtRemaining(su)))
-  if j["secondary_reset_after"] ~= nil then
+  local secondaryReset = fmtResetAt(j["secondary_reset_at"])
+  if secondaryReset then
+    table.insert(lines, string.format("  resets %s", secondaryReset))
+  elseif j["secondary_reset_after"] ~= nil then
     table.insert(lines, string.format("  resets in %s", fmtDuration(j["secondary_reset_after"])))
-  elseif j["secondary_reset_at"] then
-    table.insert(lines, string.format("  resets at %s", tostring(j["secondary_reset_at"])))
   end
   if j["resets_available"] ~= nil and j["resets_available"] > 0 then
     table.insert(lines, string.format("Extra credits: %s available", tostring(j["resets_available"])))

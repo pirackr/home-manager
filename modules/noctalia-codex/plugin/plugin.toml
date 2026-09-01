@@ -1,7 +1,7 @@
 id = "pirackr/codex"
 name = "Codex Limit"
 description = "Shows Codex 5h + weekly limits from pi auth (~/.pi/agent/auth.json) on the Noctalia bar"
-version = "1.0.8"
+version = "1.0.10"
 plugin_api = 28
 author = "pirackr"
 
