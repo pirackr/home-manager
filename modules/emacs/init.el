@@ -639,6 +639,181 @@ scheduled, so it appears in today's agenda."
     (my/org-set-wip-metadata))
   (add-hook 'org-after-todo-state-change-hook #'my/org-set-state-timestamps)
 
+  ;; Autosort: set the :AUTOSORT: property (to any non-nil value, e.g. "t")
+  ;; on a parent heading to have its direct children kept sorted by todo
+  ;; state in the order DONE -> WAIT -> NEXT -> TODO -> (everything else,
+  ;; original order). When the last NEXT under such a heading is
+  ;; completed, the earliest remaining TODO child is promoted to NEXT so
+  ;; there is always one active NEXT (unless there were already several,
+  ;; in which case those are left alone).
+  (defconst my/org-autosort-order '("DONE" "WAIT" "WIP" "NEXT" "TODO")
+    "Todo states in the order AUTOSORT headings should be sorted.")
+
+  (defun my/org-autosort-marker-p ()
+    "Return non-nil when heading at point has a local :AUTOSORT: property."
+    (org-entry-get nil "AUTOSORT"))
+
+  (defun my/org-autosort-find-marker-parent ()
+    "Return the position of the nearest ancestor tagged :AUTOSORT:, or nil."
+    (save-excursion
+      (when (org-up-heading-safe)
+        (if (my/org-autosort-marker-p)
+          (point)
+          (my/org-autosort-find-marker-parent)))))
+
+  (defun my/org-autosort-rank-for-state (state)
+    "Return the sort rank for todo STATE per `my/org-autosort-order'."
+    (or (and state (cl-position state my/org-autosort-order :test #'equal))
+      (length my/org-autosort-order)))
+
+  (defun my/org-autosort-sort-key ()
+    "`org-sort-entries' GETKEY-FUNC: rank of the heading at point."
+    (my/org-autosort-rank-for-state (org-get-todo-state)))
+
+  (defun my/org-autosort-heading-level-at (pos)
+    "Return the outline level (star count) of the heading at POS.
+ Computed directly from the buffer text instead of relying on
+ `org-outline-level', which depends on stale regexp match-data."
+    (save-excursion
+      (goto-char pos)
+      (beginning-of-line)
+      (if (looking-at "^\\(\\*+\\)[ \t]")
+        (length (match-string 1))
+        (error "my/org-autosort: no heading at position %d" pos))))
+
+  (defun my/org-autosort-sort-subtree-at (pos)
+    "Sort the direct children of the heading at POS by todo state.
+`org-sort-entries' sorts the children of whatever heading point is
+currently on, so point must stay on POS itself (not move into a child)."
+    (save-excursion
+      (goto-char pos)
+      (condition-case nil
+        (org-sort-entries nil ?f #'my/org-autosort-sort-key #'<)
+        (user-error nil))))
+
+  (defun my/org-autosort-count-children-in-state (pos state)
+    "Count direct children of heading at POS whose todo state is STATE."
+    (save-excursion
+      (goto-char pos)
+      (let* ((level (my/org-autosort-heading-level-at pos))
+              (child-re (format "^\\*\\{%d\\}[ \t]" (1+ level)))
+              (subtree-end (save-excursion (org-end-of-subtree t t)))
+              (count 0))
+        (while (re-search-forward child-re subtree-end t)
+          (goto-char (match-beginning 0))
+          (when (equal (org-get-todo-state) state)
+            (setq count (1+ count)))
+          (forward-line 1))
+        count)))
+
+  (defun my/org-autosort-promote-first-todo-to-next (pos)
+    "Promote the earliest TODO child of heading at POS to NEXT."
+    (save-excursion
+      (goto-char pos)
+      (let* ((level (my/org-autosort-heading-level-at pos))
+              (child-re (format "^\\*\\{%d\\}[ \t]" (1+ level)))
+              (subtree-end (save-excursion (org-end-of-subtree t t)))
+              (found nil))
+        (while (and (not found) (re-search-forward child-re subtree-end t))
+          (goto-char (match-beginning 0))
+          (if (equal (org-get-todo-state) "TODO")
+            (progn (org-todo "NEXT") (setq found t))
+            (forward-line 1))))))
+
+  (defun my/org-autosort-run-after-command (fn)
+    "Run FN once, after the current command (and any state-change log
+note Org itself schedules via `post-command-hook') has finished.
+Sorting/moving entries synchronously inside
+`org-after-todo-state-change-hook' is unsafe: Org defers the actual
+insertion of the \"- State ... from ...\" log line to its own
+`post-command-hook' entry, using a plain buffer position. If we
+reorder headings before that runs, the log line ends up wherever that
+position now lands -- usually a different heading."
+    (letrec ((wrapper
+               (lambda ()
+                 (remove-hook 'post-command-hook wrapper)
+                 (funcall fn))))
+      (add-hook 'post-command-hook wrapper 'append)))
+
+  (defun my/org-autosort-goto-entry-text (parent-pos entry-text)
+    "Move point to the child of heading PARENT-POS whose line is ENTRY-TEXT."
+    (goto-char parent-pos)
+    (let ((subtree-end (save-excursion (org-end-of-subtree t t))))
+      (when (search-forward entry-text subtree-end t)
+        (goto-char (match-beginning 0)))))
+
+  (defun my/org-autosort-child-headings (parent-pos)
+    "Return (HEADING-TEXT . POS) for direct children of heading at PARENT-POS,
+in document order. HEADING-TEXT is the exact current headline text, used as
+a stable identity across the reordering `org-sort-entries' performs (plain
+buffer positions/markers do not survive that reliably)."
+    (save-excursion
+      (goto-char parent-pos)
+      (let* ((level (my/org-autosort-heading-level-at parent-pos))
+              (child-re (format "^\\*\\{%d\\}[ \t]" (1+ level)))
+              (subtree-end (save-excursion (org-end-of-subtree t t)))
+              (result nil))
+        (while (re-search-forward child-re subtree-end t)
+          (goto-char (match-beginning 0))
+          (push (cons (buffer-substring (line-beginning-position) (line-end-position)) (point)) result)
+          (forward-line 1))
+        (nreverse result))))
+
+  (defun my/org-autosort-capture-fold-state (parent-pos)
+    "Return an alist of (HEADING-TEXT . FOLDED-P) for children of PARENT-POS."
+    (mapcar (lambda (child)
+               (cons (car child)
+                 (save-excursion
+                   (goto-char (cdr child))
+                   (org-invisible-p (1+ (line-end-position)) t))))
+      (my/org-autosort-child-headings parent-pos)))
+
+  (defun my/org-autosort-restore-fold-state (parent-pos fold-alist)
+    "Re-fold children of PARENT-POS per FOLD-ALIST (see
+`my/org-autosort-capture-fold-state'), matching by headline text since
+sorting invalidates positions/markers recorded beforehand."
+    (dolist (child (my/org-autosort-child-headings parent-pos))
+      (when (cdr (assoc (car child) fold-alist))
+        (save-excursion
+          (goto-char (cdr child))
+          (org-fold-hide-subtree)))))
+
+  (defun my/org-autosort-after-todo-change ()
+    "Keep AUTOSORT subtrees sorted and manage the NEXT promotion rule.
+
+Defers the actual work until after the current command (see
+`my/org-autosort-run-after-command'). `org-sort-entries' physically
+cuts and reinserts each heading's text, which does not reliably
+preserve buffer positions/markers or fold overlays within the moved
+regions, so both the per-child folded/expanded state and point are
+captured by heading text beforehand and explicitly restored by text
+match afterwards, rather than relying on `save-excursion' or
+`org-save-outline-visibility'."
+    (when (derived-mode-p 'org-mode)
+      (let ((new-state org-state)
+             (old-state org-last-state)
+             (buf (current-buffer)))
+        (save-excursion
+          (org-back-to-heading t)
+          (let ((parent-pos (my/org-autosort-find-marker-parent))
+                 (entry-text (buffer-substring (line-beginning-position) (line-end-position))))
+            (when parent-pos
+              (my/org-autosort-run-after-command
+                (lambda ()
+                  (when (buffer-live-p buf)
+                    (with-current-buffer buf
+                      (let ((fold-state (my/org-autosort-capture-fold-state parent-pos)))
+                        (when (and (equal old-state "NEXT")
+                                (member new-state org-done-keywords)
+                                (zerop (my/org-autosort-count-children-in-state parent-pos "NEXT")))
+                          (my/org-autosort-promote-first-todo-to-next parent-pos))
+                        (my/org-autosort-sort-subtree-at parent-pos)
+                        (my/org-autosort-restore-fold-state parent-pos fold-state)
+                        (my/org-autosort-goto-entry-text parent-pos entry-text))
+                      (when-let ((win (get-buffer-window buf)))
+                        (set-window-point win (point)))))))))))))
+  (add-hook 'org-after-todo-state-change-hook #'my/org-autosort-after-todo-change)
+
   (setq org-todo-keyword-faces
     '(("TODO" . (:foreground "#ff39a3" :weight bold))
        ("NEXT" . (:foreground "#89B4FA" :weight bold))
