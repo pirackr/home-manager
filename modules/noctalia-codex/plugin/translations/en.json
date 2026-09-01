@@ -1,0 +1,8 @@
+{
+  "settings": {
+    "poll_seconds": {
+      "label": "Poll interval (seconds)",
+      "description": "How often to refresh Codex limits from the ChatGPT backend. Lower = fresher but more requests."
+    }
+  }
+}

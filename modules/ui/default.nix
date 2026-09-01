@@ -1,9 +1,8 @@
-{ config, pkgs, lib, ... }:
+{ config, lib, ... }:
 
 {
   imports = [
     ./gtk.nix
-    ./rofi.nix
   ];
 
   # UI module enable options
@@ -15,7 +14,6 @@
     # Enable all UI components when ui.enable is true
     modules.ui = {
       gtk.enable = lib.mkDefault true;
-      rofi.enable = lib.mkDefault true;
     };
   };
 }

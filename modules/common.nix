@@ -10,7 +10,7 @@
     ./k8s.nix
     ./kitty.nix
     ./pi/default.nix
-    ./dms-codex/default.nix
+    ./noctalia-codex/default.nix
     ./screenshot/default.nix
     ./fcitx.nix
     ./rq-cli.nix

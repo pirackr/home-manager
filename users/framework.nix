@@ -81,8 +81,23 @@
   xdg.portal.config.common.default = "*";
 
   # No /etc/dbus-1 on this machine; HM's dconf activation step (via
-  # dbus-run-session) would abort the whole switch.
+  # dbus-run-session) would abort the whole switch. Run only the user service
+  # so Noctalia's GTK template can persist its gsettings changes instead.
   dconf.enable = false;
+  systemd.user.services.dconf = {
+    Unit = {
+      Description = "User preferences database";
+      Documentation = [ "man:dconf-service(1)" ];
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Service = {
+      Type = "dbus";
+      BusName = "ca.desrt.dconf";
+      ExecStart = "/usr/lib/dconf-service";
+    };
+    Install.WantedBy = [ "graphical-session.target" ];
+  };
 
  # User-specific configurations can override or extend common settings
   modules = {
@@ -94,17 +109,16 @@
     k8s.enable = true;  # Enable Kubernetes tools
     kitty.enable = true; # Kitty config via programs.kitty (system binary)
     pi.enable = true;    # pi extension: name tmux window after first prompt
-    dms-codex.enable = true; # DMS bar widget: Codex 5h/weekly limits from pi auth
+    noctalia-codex.enable = true; # Noctalia bar widget: Codex 5h/weekly limits from pi auth (was dms-codex)
     screenshot.enable = true; # Mac-like Cmd+Shift+4 region screenshot (grim+slurp)
     emacs.enable = true;
     emacs.orgDirectory = "~/Working/planning";
     emacs.orgRoamDirectory = "~/Working/memory/notes";
     fcitx.enable = true;
 
-    # UI modules (alternatively, can use ui.enable = true to enable all)
+    # UI modules
     ui = {
-      gtk.enable = true;       # GTK theme with Catppuccin
-      rofi.enable = true;      # Rofi launcher
+      gtk.enable = true;       # Noctalia GTK/Qt template prerequisites
     };
 
     # System hyprland config, tracked in the repo (modules/hypr/)

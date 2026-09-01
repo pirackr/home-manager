@@ -1,0 +1,24 @@
+id = "pirackr/codex"
+name = "Codex Limit"
+description = "Shows Codex 5h + weekly limits from pi auth (~/.pi/agent/auth.json) on the Noctalia bar"
+version = "1.0.8"
+plugin_api = 28
+author = "pirackr"
+
+# Bar widget — appears as "codex" in bar.main end
+[[widget]]
+id = "codex"
+name = "Codex Limit"
+description = "Codex 5h/weekly usage from ChatGPT backend"
+entry = "widget.luau"
+# poll interval lives in ~/.config/noctalia/config.toml [widget.codex-widget] .poll_seconds
+
+[[widget.setting]]
+key = "poll_seconds"
+type = "int"
+default = 120
+min = 30
+max = 600
+step = 10
+label_key = "settings.poll_seconds.label"
+description_key = "settings.poll_seconds.description"
