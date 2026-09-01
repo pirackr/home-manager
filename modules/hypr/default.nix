@@ -155,6 +155,12 @@ in
 
         bind = [
           "SUPER, Return, exec, kitty"
+          # Mac-like screenshots (grim + slurp) — SUPER is Cmd on Mac keyboards
+          # SUPER SHIFT 4: region (crosshair) -> ~/Pictures/Screenshots, clipboard, notification
+          # SUPER SHIFT 3: fullscreen -> same location
+          # These steal SUPER SHIFT 3/4 from movetoworkspace; alternatives are SUPER ALT 3/4 below.
+          "SUPER SHIFT, 4, exec, ${config.home.homeDirectory}/.local/bin/screenshot region"
+          "SUPER SHIFT, 3, exec, ${config.home.homeDirectory}/.local/bin/screenshot fullscreen"
           "SUPER SHIFT, Q, killactive"
           "SUPER, M, exec, sh -c 'command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch exit'"
           "SUPER, E, exec, dolphin"
@@ -179,8 +185,8 @@ in
           "SUPER, 0, workspace, 10"
           "SUPER SHIFT, 1, movetoworkspace, 1"
           "SUPER SHIFT, 2, movetoworkspace, 2"
-          "SUPER SHIFT, 3, movetoworkspace, 3"
-          "SUPER SHIFT, 4, movetoworkspace, 4"
+          "SUPER ALT, 3, movetoworkspace, 3" # was SUPER SHIFT 3, now screenshot
+          "SUPER ALT, 4, movetoworkspace, 4" # was SUPER SHIFT 4, now screenshot
           "SUPER SHIFT, 5, movetoworkspace, 5"
           "SUPER SHIFT, 6, movetoworkspace, 6"
           "SUPER SHIFT, 7, movetoworkspace, 7"

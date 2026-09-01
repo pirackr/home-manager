@@ -11,6 +11,7 @@
     ./kitty.nix
     ./pi/default.nix
     ./dms-codex/default.nix
+    ./screenshot/default.nix
     ./fcitx.nix
     ./rq-cli.nix
     ./ui

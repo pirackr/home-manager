@@ -95,6 +95,7 @@
     kitty.enable = true; # Kitty config via programs.kitty (system binary)
     pi.enable = true;    # pi extension: name tmux window after first prompt
     dms-codex.enable = true; # DMS bar widget: Codex 5h/weekly limits from pi auth
+    screenshot.enable = true; # Mac-like Cmd+Shift+4 region screenshot (grim+slurp)
     emacs.enable = true;
     emacs.orgDirectory = "~/Working/planning";
     emacs.orgRoamDirectory = "~/Working/memory/notes";
