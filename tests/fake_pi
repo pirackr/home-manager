@@ -1,0 +1,12 @@
+#!/bin/bash
+# Fake `pi` for the tmuxify regression tests.
+# Records PI_SESSION_ID and its arguments to $FAKE_PI_OUT so the test can
+# assert byte-for-byte argument preservation and the session id export.
+{
+    echo "SESSION=$PI_SESSION_ID"
+    i=0
+    for a in "$@"; do
+        printf 'ARG[%d]=%s\n' "$i" "$a"
+        i=$((i + 1))
+    done
+} > "$FAKE_PI_OUT"

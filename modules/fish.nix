@@ -18,6 +18,21 @@
     # Plain `false' overrides the mkDefault; no mkForce needed.
     programs.man.generateCaches = false;
 
+    # Fish does not source /etc/profile.d automatically. Load Nix from an
+    # early conf.d file so the profile is available before plugin-*.fish runs,
+    # including in non-interactive SSH/SFTP sessions.
+    xdg.configFile."fish/conf.d/00-nix-profile.fish".text = ''
+      if test -n "$HOME"; and not set -q __ETC_PROFILE_NIX_SOURCED; and test -f /etc/profile.d/nix-daemon.fish
+        source /etc/profile.d/nix-daemon.fish
+      end
+    '';
+
+    # The `tmuxify` launcher lives in a directly testable Fish file so it can
+    # be unit-tested (see tests/tmuxify.fish) instead of living embedded in this
+    # Nix module. Home Manager's fish module can only install functions whose
+    # body is inlined, so install the .fish file directly into fish/functions.
+    xdg.configFile."fish/functions/tmuxify.fish".source = ../modules/fish/tmuxify.fish;
+
     programs.fish = {
       enable = true;
       shellAliases = {
@@ -25,11 +40,13 @@
         ccusage = "npx ccusage";
         claude = "npx @anthropic-ai/claude-code";
         codex = "npx  @openai/codex";
-        pi = "npx  @earendil-works/pi-coding-agent";
         opencode = "npx  opencode-ai@latest";
         openspec = "npx @fission-ai/openspec";
         devcontainer = "npx @devcontainers/cli";
         e = "emacsclient -nw";
+      };
+      functions = {
+        pi = "npx @earendil-works/pi-coding-agent $argv";
       };
       interactiveShellInit = ''
         set fish_greeting # Disable greeting

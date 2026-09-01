@@ -22,17 +22,17 @@
     # unfollowed: ~2 extra nixpkgs checkouts + a duplicate sbcl (~106 MiB x2).
     # Retry `inputs.nixpkgs.follows = "nixpkgs"` after a nixpkgs bump.
     mac-app-util.url = "github:hraban/mac-app-util";
-    # NOTE: dms's own packages are only built when modules.hypr.installDms is
-    # true (default false -- the system owns the binaries), so following here
-    # costs nothing today. If you ever flip installDms, be aware dms upstream
-    # tracks a newer nixpkgs than this flake and may need its own again.
-    dms = {
-      url = "github:AvengeMedia/DankMaterialShell";
-      inputs.nixpkgs.follows = "nixpkgs";
+    # Noctalia (Wayland shell/bar) — use the cachix branch so the heavily
+    # templated native build is cached (following nixpkgs would rebuild
+    # everything locally — ~hours on first switch). Upstream pins its own
+    # nixpkgs via https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst
+    # so leaving .follows off is intentional (see docs.noctalia.dev/getting-started/nixos).
+    noctalia = {
+      url = "github:noctalia-dev/noctalia/cachix";
     };
   };
 
-  outputs = { nixpkgs, home-manager, flake-utils, mac-app-util, dms, ... }:
+  outputs = { nixpkgs, home-manager, flake-utils, mac-app-util, noctalia, ... }:
     {
       homeConfigurations = {
         "pirackr@work" = home-manager.lib.homeManagerConfiguration {
@@ -75,9 +75,10 @@
           modules = [
             ./modules/common.nix
             ./users/framework.nix
+            noctalia.homeModules.default
           ];
-          # Only `dms` is actually consumed (modules/hypr/default.nix).
-          extraSpecialArgs = { inherit dms; };
+          # noctalia flake consumed via homeModules.default + extraSpecialArgs forHypr ifneeded.
+          extraSpecialArgs = { inherit noctalia; };
         };
       };
     } // flake-utils.lib.eachDefaultSystem (system:

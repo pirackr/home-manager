@@ -195,10 +195,12 @@
   (add-to-list 'completion-at-point-functions #'cape-abbrev)
   )
 
-(use-package catppuccin-theme
-  :config
-  (load-theme 'catppuccin :no-confirm)
-  )
+;; Noctalia writes its generated theme here. This only loads the palette; all
+;; color definitions remain owned by Noctalia's `emacs` template.
+(add-to-list 'custom-theme-load-path
+             (expand-file-name "themes" user-emacs-directory))
+(when (member 'noctalia (custom-available-themes))
+  (load-theme 'noctalia :no-confirm))
 
 (use-package consult
   :bind (

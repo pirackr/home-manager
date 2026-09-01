@@ -1,0 +1,97 @@
+# Noctalia config — curated base layer managed in dotfiles.
+# GUI tweaks go to ~/.local/state/noctalia/settings.toml and win over this file.
+# Validate with: noctalia config validate
+
+[shell]
+font_family = "Inter Variable"
+settings_show_advanced = true
+offline_mode = false
+clipboard_enabled = true
+shared_gl_context = false # isolate GPU contexts for AMD strix_halo (eglGetDisplay failed with true)
+
+[shell.animation]
+enabled = true
+speed = 1.0
+
+[theme]
+mode = "dark"
+source = "builtin"
+builtin = "Catppuccin"
+# DMS was catppuccin-frappe.json (mocha-ish). Catppuccin builtin is the closest.
+# To use a custom palette exported from DMS, place JSON in ~/.config/noctalia/palettes/
+
+# Noctalia owns the palette for every application listed here. Home Manager
+# only supplies immutable includes/selectors; the rendered files stay mutable.
+[theme.templates]
+enable_builtin_templates = true
+builtin_ids = ["emacs", "gtk3", "gtk4", "hyprland", "kcolorscheme", "kitty", "qt"]
+
+[system.monitor]
+enabled = true
+
+[plugins]
+# Local plugin pirackr/codex lives in ~/.local/share/noctalia/plugins/pirackr-codex
+# (discovered as built-in "local" source). Must be listed in enabled to activate.
+enabled = ["pirackr/codex"]
+auto_update = "none"
+
+[bar.main]
+position = "top"
+thickness = 34
+background_opacity = 1.0
+radius = 12
+margin_ends = 180
+margin_edge = 10
+padding = 14
+widget_spacing = 6
+scale = 1.0
+shadow = true
+auto_hide = false
+reserve_space = true
+capsule = false
+# DMS bar had: launcher, workspaces, focusedWindow, weather, music, cpu, mem, gpu, tray, clock, notifications, battery, control-center, privacy
+# Noctalia mapping: launcher -> launcher, workspaces -> workspaces, tray -> tray, clock -> clock, etc.
+# CPU/mem/gpu are in control-center/system-monitor panel; keep bar lean and add custom codex widget at end.
+start = ["launcher", "workspaces"]
+center = ["clock"]
+end = ["media", "codex-widget", "tray", "network", "bluetooth", "volume", "brightness", "battery", "control-center", "session"]
+
+[widget.clock]
+# DMS showClock true, 24h default in Noctalia is {:%H:%M}
+format = "{:%H:%M}"
+tooltip_format = "{:%A, %B %d, %Y}"
+
+[widget.workspaces]
+# DMS showWorkspaceIndex true, showWorkspaceName false
+# Noctalia workspaces show indices by default
+
+# Custom Codex widget (Luau plugin pirackr/codex) — instance "codex-widget"
+# type must be "<author>/<plugin>:<widget-id>" per https://docs.noctalia.dev/noctalia/plugins/development/manifest/
+[widget.codex-widget]
+type = "pirackr/codex:codex"
+poll_seconds = 120
+
+[dock]
+enabled = false
+
+[notification]
+enable_daemon = true
+
+[wallpaper]
+enabled = true
+fill_mode = "crop"
+
+# Uncomment to pin wallpaper directory
+# [wallpaper.default]
+# path = ""
+
+# Idle / lock — keep disabled by default (DMS had none)
+[idle.behavior.lock]
+enabled = false
+timeout = 600
+action = "lock"
+
+[idle.behavior.screen-off]
+enabled = false
+timeout = 660
+action = "screen_off"

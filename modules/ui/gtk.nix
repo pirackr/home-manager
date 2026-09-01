@@ -2,68 +2,37 @@
 
 {
   options.modules.ui.gtk = {
-    enable = lib.mkEnableOption "GTK configuration with Catppuccin theme";
+    enable = lib.mkEnableOption "Noctalia GTK/Qt theme integration";
   };
 
   config = lib.mkIf config.modules.ui.gtk.enable {
-    # NOTE: no home.packages here. HM's gtk module installs whatever is set as
-    # theme/iconTheme/cursorTheme.package below. Listing them again installed
-    # each twice -- and bare `catppuccin-cursors` is the frappeBlue set, not the
-    # frappeDark one used below and in XCURSOR_THEME, so it was dead weight.
+    # Noctalia renders GTK and Qt palettes. adw-gtk3 supplies the widget theme
+    # selected by its GTK template hook; qt6ct loads Noctalia's generated Qt6
+    # palette. Icons and cursors are separate from palette theming.
+    home.packages = [
+      pkgs.adw-gtk3
+      pkgs.qt6Packages.qt6ct
+      pkgs.papirus-icon-theme
+      pkgs.catppuccin-cursors.frappeDark
+    ];
 
-    gtk = {
-      enable = true;
-
-      theme = {
-        name = "catppuccin-frappe-lavender-standard+normal";
-        package = pkgs.catppuccin-gtk.override {
-          accents = ["lavender"];
-          size = "standard";
-          tweaks = ["normal"];
-          variant = "frappe";
-        };
-      };
-
-      iconTheme = {
-        name = "Papirus-Dark";
-        package = pkgs.papirus-icon-theme;
-      };
-
-      cursorTheme = {
-        name = "catppuccin-frappe-dark-cursors";
-        package = pkgs.catppuccin-cursors.frappeDark;
-        size = 24;
-      };
-
-      gtk4.theme = config.gtk.theme;
-
-      font = {
-        name = "Noto Sans";
-        size = 11;
-      };
-
-      gtk3.extraConfig = {
-        gtk-application-prefer-dark-theme = 1;
-      };
-
-      gtk4.extraConfig = {
-        gtk-application-prefer-dark-theme = 1;
-      };
+    # This only selects Noctalia's mutable generated palette; it contains no
+    # color values and must not be managed by the template engine itself.
+    xdg.configFile."qt6ct/qt6ct.conf" = {
+      force = true;
+      text = ''
+        [Appearance]
+        color_scheme_path=$HOME/.config/qt6ct/colors/noctalia.conf
+        custom_palette=true
+        icon_theme=Papirus
+        style=Fusion
+      '';
     };
 
-    # Configure qt applications to use GTK theme
-    qt = {
-      enable = true;
-      platformTheme.name = "gtk3";
-      style.name = "adwaita-dark";
-    };
-
-    # Set environment variables for consistent theming
     home.sessionVariables = {
-      GTK_THEME = "catppuccin-frappe-lavender-standard+normal";
+      QT_QPA_PLATFORMTHEME = "qt6ct";
       XCURSOR_THEME = "catppuccin-frappe-dark-cursors";
       XCURSOR_SIZE = "24";
     };
-
   };
 }

@@ -85,8 +85,6 @@ in
         epkgs.sbt-mode
         epkgs.hcl-mode
         epkgs.terraform-mode
-        # themes
-        epkgs.catppuccin-theme
         epkgs.doom-modeline
         epkgs.nerd-icons
         epkgs.nerd-icons-completion

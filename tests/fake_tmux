@@ -1,0 +1,33 @@
+#!/bin/bash
+# Fake tmux for the tmuxify regression tests.
+#   * records every call, space-joined, to $TMUX_CALL_LOG
+#   * by default `new-session` succeeds
+#   * with TMUX_DUPLICATE=1 it returns a non-zero "duplicate" status on the
+#     first new-session and 0 on the next (drives the collision retry)
+#   * with $TMUX_FAIL=<subcommand> it exits 1 for that subcommand
+#   * with TMUX_KILL_MISSING=1, kill-session behaves like real tmux: it emits
+#     an error and exits 1
+#   * otherwise exits 0
+echo "$@" >> "$TMUX_CALL_LOG"
+
+if [ "$1" = "new-session" ]; then
+    if [ "${TMUX_DUPLICATE:-0}" = "1" ]; then
+        n=$(cat "$TMUX_NS_COUNT" 2>/dev/null || echo 0)
+        echo $((n + 1)) > "$TMUX_NS_COUNT"
+        if [ "$n" -eq 0 ]; then
+            echo "duplicate session" >&2
+            exit 1
+        fi
+    fi
+fi
+
+if [ "$1" = "kill-session" ] && [ "${TMUX_KILL_MISSING:-0}" = "1" ]; then
+    echo "can't find session" >&2
+    exit 1
+fi
+
+if [ -n "$TMUX_FAIL" ] && [ "$1" = "$TMUX_FAIL" ]; then
+    exit 1
+fi
+
+exit 0
