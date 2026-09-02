@@ -48,7 +48,10 @@
             ./modules/common.nix
             ./users/work.nix
           ];
-          # No extraSpecialArgs: no module here takes an extra argument.
+          # modules/hypr takes an optional `noctalia` arg; pass null explicitly
+          # so home-manager doesn't try to lazily auto-wire it from config
+          # (that causes infinite recursion since it's not a real option).
+          extraSpecialArgs = { noctalia = null; };
         };
 
         "dev@container" = home-manager.lib.homeManagerConfiguration {

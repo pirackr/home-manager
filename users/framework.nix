@@ -72,6 +72,15 @@
     email = "pirackr.inbox@gmail.com";
   };
 
+  # Noctalia updates this palette file at runtime. Keep the include here so
+  # other profiles can select a static Kitty theme instead.
+  programs.kitty = {
+    settings.background_opacity = "0.95";
+    extraConfig = ''
+      include themes/noctalia.conf
+    '';
+  };
+
   # trace: warning: xdg-desktop-portal 1.18 reworked how portal implementations are loaded, you
   # should either set `xdg.portal.config` or `xdg.portal.configPackages`
   # to specify which portal backend to use for the requested interface.

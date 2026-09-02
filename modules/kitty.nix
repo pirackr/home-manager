@@ -55,19 +55,10 @@ in
         # Makes Option keys send Alt/Meta sequences instead of special characters
         macos_option_as_alt = "yes";
 
-        # Noctalia owns all palette colors through themes/noctalia.conf.
-        background_opacity = "0.95";
-
         # OS Window titlebar colors
         wayland_titlebar_color = "system";
         macos_titlebar_color = "system";
       };
-
-      # Keep this in the declarative source so Noctalia's hook does not need
-      # to rewrite Home Manager's immutable kitty.conf symlink.
-      extraConfig = ''
-        include themes/noctalia.conf
-      '';
     };
   };
 }

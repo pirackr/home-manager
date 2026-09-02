@@ -48,15 +48,6 @@ in
     # binary — we disable HM's programs.noctalia and run /usr/bin/noctalia
     # directly. Set installNoctalia=true to have HM build it (NixOS or
     # nixGL wrapper).
-    programs.noctalia = lib.mkIf cfg.installNoctalia {
-      enable = true;
-      systemd.enable = true;
-      # package is provided by noctalia.homeModules.default (mkDefault) —
-      # don't set it here to avoid duplicate-definition priority clash.
-      checkConfig = true;
-      settings = { };
-    };
-
     # System-owned noctalia (pacman) — HM only manages config + service shim.
     systemd.user.services.noctalia = lib.mkIf (!cfg.installNoctalia) {
       Unit = {
@@ -293,5 +284,18 @@ in
     home.activation.removeStaleHyprlandLua = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       rm -f "${config.home.homeDirectory}/.config/hypr/hyprland.lua"
     '';
+  } // lib.optionalAttrs (noctalia != null) {
+    # programs.noctalia is only declared when the noctalia flake's HM module
+    # is imported (framework profile). Structurally omit this attribute on
+    # profiles without it (e.g. work/darwin) — even `lib.mkIf false` would
+    # still define the key and trip "option does not exist".
+    programs.noctalia = lib.mkIf (cfg.enable && cfg.installNoctalia) {
+      enable = true;
+      systemd.enable = true;
+      # package is provided by noctalia.homeModules.default (mkDefault) —
+      # don't set it here to avoid duplicate-definition priority clash.
+      checkConfig = true;
+      settings = { };
+    };
   };
 }
