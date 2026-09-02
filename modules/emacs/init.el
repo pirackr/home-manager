@@ -199,13 +199,41 @@
 ;; color definitions remain owned by Noctalia's `emacs` template.
 (add-to-list 'custom-theme-load-path
              (expand-file-name "themes" user-emacs-directory))
-(if (member 'noctalia (custom-available-themes))
-    (load-theme 'noctalia :no-confirm)
-  ;; Fallback to Catppuccin Frappe when Noctalia is not available
-  (require 'catppuccin-theme)
-  (load-theme 'catppuccin :no-confirm)
-  (setq catppuccin-flavor 'frappe)
-  (catppuccin-reload))
+
+(cond
+  ;; Nano-emacs theme (enabled via modules.emacs.nanoTheme.enable)
+  ((and (boundp 'hm/nano-theme-enabled) hm/nano-theme-enabled)
+   (add-to-list 'load-path (expand-file-name "nano" user-emacs-directory))
+   ;; Layout first — sets default-frame-alist before any frames are created
+   (require 'nano-layout)
+   ;; Re-add our font after nano-layout replaces default-frame-alist
+   (add-to-list 'default-frame-alist '(font . "Fira Code-15"))
+   ;; Faces and theme
+   (require 'nano-faces)
+   (require 'nano-theme)
+   ;; Both variants (for toggling)
+   (require 'nano-theme-dark)
+   (require 'nano-theme-light)
+   ;; Use dark variant
+   (nano-theme-set-dark)
+   ;; Refresh applies faces + theme
+   (nano-refresh-theme)
+   ;; Apply internal border to all existing frames
+   (dolist (frame (frame-list))
+     (set-frame-parameter frame 'internal-border-width 24))
+   ;; Modeline (loads after theme so faces are ready)
+   (require 'nano-modeline))
+
+  ;; Noctalia (when available)
+  ((member 'noctalia (custom-available-themes))
+   (load-theme 'noctalia :no-confirm))
+
+  ;; Catppuccin Frappe fallback
+  (t
+   (require 'catppuccin-theme)
+   (load-theme 'catppuccin :no-confirm)
+   (setq catppuccin-flavor 'frappe)
+   (catppuccin-reload)))
 
 (use-package consult
   :bind (
@@ -361,6 +389,7 @@
   )
 
 (use-package doom-modeline
+  :if (not (and (boundp 'hm/nano-theme-enabled) hm/nano-theme-enabled))
   :config
   (doom-modeline-mode 1)
   )

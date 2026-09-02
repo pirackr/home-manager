@@ -1,4 +1,4 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, nano-emacs ? null, ... }:
 
 let
   # Absolute string path (NOT a path value) so Nix does not copy the file
@@ -11,6 +11,7 @@ in
 {
   options.modules.emacs = {
     enable = lib.mkEnableOption "Emacs configuration";
+    nanoTheme.enable = lib.mkEnableOption "nano-emacs theme (dark) as the active Emacs theme";
 
     # Language toolchains are opt-in: they are enormous and were previously
     # installed on every profile that enabled Emacs. Measured on aarch64-darwin,
@@ -130,6 +131,7 @@ in
       # Per-user Emacs settings generated from users/*.nix.
       ".emacs.d/hm-settings.el".text = ''
         (setq org-directory ${builtins.toJSON config.modules.emacs.orgDirectory})
+        (setq hm/nano-theme-enabled ${if config.modules.emacs.nanoTheme.enable then "t" else "nil"})
       '';
 
       # Directly editable config: symlinks point into the repo, so edits
@@ -138,6 +140,9 @@ in
         config.lib.file.mkOutOfStoreSymlink (dotfile "init.el");
       ".emacs.d/early-init.el".source =
         config.lib.file.mkOutOfStoreSymlink (dotfile "early-init.el");
+    } // lib.optionalAttrs (config.modules.emacs.nanoTheme.enable && nano-emacs != null) {
+      # Nano-emacs theme files (fetched from GitHub)
+      ".emacs.d/nano".source = nano-emacs;
     };
   };
 }

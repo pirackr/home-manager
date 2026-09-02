@@ -137,6 +137,22 @@
         "type": "github"
       }
     },
+    "nano-emacs": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1781238593,
+        "narHash": "sha256-3Z8MNJ2/ySAyexG2Lp6EkaVUxIqUOnkUyLKK95HegjY=",
+        "owner": "rougier",
+        "repo": "nano-emacs",
+        "rev": "12fbfebec39f72a133c8751cadf3d311b93f5e7f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rougier",
+        "repo": "nano-emacs",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1779796641,
@@ -269,6 +285,7 @@
         "flake-utils": "flake-utils",
         "home-manager": "home-manager",
         "mac-app-util": "mac-app-util",
+        "nano-emacs": "nano-emacs",
         "nixpkgs": "nixpkgs_5",
         "noctalia": "noctalia"
       }
