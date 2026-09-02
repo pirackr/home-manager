@@ -88,6 +88,7 @@ in
         epkgs.doom-modeline
         epkgs.nerd-icons
         epkgs.nerd-icons-completion
+        epkgs.catppuccin-theme
         # evil
         epkgs.evil
         epkgs.evil-leader

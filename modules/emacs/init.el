@@ -199,8 +199,13 @@
 ;; color definitions remain owned by Noctalia's `emacs` template.
 (add-to-list 'custom-theme-load-path
              (expand-file-name "themes" user-emacs-directory))
-(when (member 'noctalia (custom-available-themes))
-  (load-theme 'noctalia :no-confirm))
+(if (member 'noctalia (custom-available-themes))
+    (load-theme 'noctalia :no-confirm)
+  ;; Fallback to Catppuccin Frappe when Noctalia is not available
+  (require 'catppuccin-theme)
+  (load-theme 'catppuccin :no-confirm)
+  (setq catppuccin-flavor 'frappe)
+  (catppuccin-reload))
 
 (use-package consult
   :bind (
