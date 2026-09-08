@@ -30,13 +30,9 @@
     noctalia = {
       url = "github:noctalia-dev/noctalia/cachix";
     };
-    nano-emacs = {
-      url = "github:rougier/nano-emacs";
-      flake = false;
-    };
   };
 
-  outputs = { nixpkgs, home-manager, flake-utils, mac-app-util, noctalia, nano-emacs, ... }:
+  outputs = { nixpkgs, home-manager, flake-utils, mac-app-util, noctalia, ... }:
     {
       homeConfigurations = {
         "pirackr@work" = home-manager.lib.homeManagerConfiguration {
@@ -55,7 +51,7 @@
           # modules/hypr takes an optional `noctalia` arg; pass null explicitly
           # so home-manager doesn't try to lazily auto-wire it from config
           # (that causes infinite recursion since it's not a real option).
-          extraSpecialArgs = { noctalia = null; inherit nano-emacs; };
+          extraSpecialArgs = { noctalia = null; };
         };
 
         "dev@container" = home-manager.lib.homeManagerConfiguration {
@@ -85,7 +81,7 @@
             noctalia.homeModules.default
           ];
           # noctalia flake consumed via homeModules.default + extraSpecialArgs forHypr ifneeded.
-          extraSpecialArgs = { inherit noctalia nano-emacs; };
+          extraSpecialArgs = { inherit noctalia; };
         };
       };
     } // flake-utils.lib.eachDefaultSystem (system:

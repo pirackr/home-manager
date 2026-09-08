@@ -61,6 +61,9 @@
 ;; Ensure the font is applied to all frames
 (add-to-list 'default-frame-alist '(font . "Fira Code-15"))
 
+;; Breathing room for org-modern (and everything else)
+(setq-default line-spacing 0.15)
+
 (defconst doom-system
   (pcase system-type
     ('darwin                           '(macos bsd))
@@ -201,29 +204,6 @@
              (expand-file-name "themes" user-emacs-directory))
 
 (cond
-  ;; Nano-emacs theme (enabled via modules.emacs.nanoTheme.enable)
-  ((and (boundp 'hm/nano-theme-enabled) hm/nano-theme-enabled)
-   (add-to-list 'load-path (expand-file-name "nano" user-emacs-directory))
-   ;; Layout first — sets default-frame-alist before any frames are created
-   (require 'nano-layout)
-   ;; Re-add our font after nano-layout replaces default-frame-alist
-   (add-to-list 'default-frame-alist '(font . "Fira Code-15"))
-   ;; Faces and theme
-   (require 'nano-faces)
-   (require 'nano-theme)
-   ;; Both variants (for toggling)
-   (require 'nano-theme-dark)
-   (require 'nano-theme-light)
-   ;; Use dark variant
-   (nano-theme-set-dark)
-   ;; Refresh applies faces + theme
-   (nano-refresh-theme)
-   ;; Apply internal border to all existing frames
-   (dolist (frame (frame-list))
-     (set-frame-parameter frame 'internal-border-width 24))
-   ;; Modeline (loads after theme so faces are ready)
-   (require 'nano-modeline))
-
   ;; Noctalia (when available)
   ((member 'noctalia (custom-available-themes))
    (load-theme 'noctalia :no-confirm))
@@ -233,7 +213,21 @@
    (require 'catppuccin-theme)
    (load-theme 'catppuccin :no-confirm)
    (setq catppuccin-flavor 'frappe)
-   (catppuccin-reload)))
+   (catppuccin-reload)
+   ;; Nano-like layout mimicry (clean frame padding + blended dividers)
+   (modify-all-frames-parameters
+    '((right-divider-width . 24)
+      (internal-border-width . 24)))
+   (setq window-divider-default-right-width 24)
+   (setq window-divider-default-bottom-width 24)
+   (window-divider-mode 1)
+   ;; Blend dividers and fringe into background
+   (set-face-background 'fringe (face-attribute 'default :background))
+   (dolist (face '(window-divider
+                   window-divider-first-pixel
+                   window-divider-last-pixel))
+     (face-spec-reset-face face)
+     (set-face-foreground face (face-attribute 'default :background)))))
 
 (use-package consult
   :bind (
@@ -389,7 +383,6 @@
   )
 
 (use-package doom-modeline
-  :if (not (and (boundp 'hm/nano-theme-enabled) hm/nano-theme-enabled))
   :config
   (doom-modeline-mode 1)
   )
@@ -632,11 +625,18 @@
   :config
   (setq evil-want-C-i-jump nil)
 
-  ;; Visual enhancements (à la Doom +pretty)
+  ;; Visual enhancements (à la Doom +pretty + org-modern README example)
   (setq org-hide-emphasis-markers t)
   (setq org-pretty-entities t)
   (setq org-hide-leading-stars t)
-  (setq org-startup-indented t)
+  ;; org-startup-indented enables org-indent-mode, which conflicts with
+  ;; org-modern block fringe prettification. Disable it for the full effect.
+  (setq org-startup-indented nil)
+  (setq org-ellipsis "…")
+  (setq org-auto-align-tags nil)
+  (setq org-catch-invisible-edits 'show-and-error)
+  (setq org-special-ctrl-a/e t)
+  (setq org-insert-heading-respect-content t)
   (setq org-fontify-done-headline t)
   (set-face-attribute 'org-headline-done nil :strike-through t)
   (with-eval-after-load 'org-agenda
@@ -644,6 +644,7 @@
   (setq org-fontify-quote-and-verse-blocks t)
   (setq org-fontify-whole-heading-line t)
   (setq org-tags-column 0)
+  (setq org-agenda-tags-column 0)
   (setq org-highlight-latex-and-related '(native script entities))
   (setq org-use-sub-superscripts '{})
 
@@ -769,12 +770,16 @@ position now lands -- usually a different heading."
                  (funcall fn))))
       (add-hook 'post-command-hook wrapper 'append)))
 
-  (defun my/org-autosort-goto-entry-text (parent-pos entry-text)
-    "Move point to the child of heading PARENT-POS whose line is ENTRY-TEXT."
+  (defun my/org-autosort-goto-entry-title (parent-pos entry-title)
+    "Move point to the child of heading PARENT-POS whose title is ENTRY-TITLE."
     (goto-char parent-pos)
-    (let ((subtree-end (save-excursion (org-end-of-subtree t t))))
-      (when (search-forward entry-text subtree-end t)
-        (goto-char (match-beginning 0)))))
+    (let ((subtree-end (save-excursion (org-end-of-subtree t t)))
+          (found nil))
+      (while (and (not found) (outline-next-heading) (< (point) subtree-end))
+        (when (equal (org-get-heading t t t t) entry-title)
+          (setq found t)))
+      (unless found
+        (goto-char parent-pos))))
 
   (defun my/org-autosort-child-headings (parent-pos)
     "Return (HEADING-TEXT . POS) for direct children of heading at PARENT-POS,
@@ -830,7 +835,7 @@ match afterwards, rather than relying on `save-excursion' or
         (save-excursion
           (org-back-to-heading t)
           (let ((parent-pos (my/org-autosort-find-marker-parent))
-                 (entry-text (buffer-substring (line-beginning-position) (line-end-position))))
+                 (entry-title (org-get-heading t t t t)))
             (when parent-pos
               (my/org-autosort-run-after-command
                 (lambda ()
@@ -843,7 +848,7 @@ match afterwards, rather than relying on `save-excursion' or
                           (my/org-autosort-promote-first-todo-to-next parent-pos))
                         (my/org-autosort-sort-subtree-at parent-pos)
                         (my/org-autosort-restore-fold-state parent-pos fold-state)
-                        (my/org-autosort-goto-entry-text parent-pos entry-text))
+                        (my/org-autosort-goto-entry-title parent-pos entry-title))
                       (when-let ((win (get-buffer-window buf)))
                         (set-window-point win (point)))))))))))))
   (add-hook 'org-after-todo-state-change-hook #'my/org-autosort-after-todo-change)
@@ -961,6 +966,24 @@ match afterwards, rather than relying on `save-excursion' or
           (widen)
           (or (outline-next-heading) (point-max))))))
 
+  (defun my/org-agenda-cmp-wait-wip-next (a b)
+    "Custom comparison for WAIT -> WIP -> NEXT ordering."
+    (let* ((state-a (or (get-text-property 1 'todo-state a) ""))
+           (state-b (or (get-text-property 1 'todo-state b) ""))
+           (order '("WAIT" "WIP" "NEXT"))
+           (idx-a (cl-position state-a order :test #'equal))
+           (idx-b (cl-position state-b order :test #'equal)))
+      (cond
+        ((and idx-a idx-b)
+         (cond ((< idx-a idx-b) -1)
+               ((> idx-a idx-b) +1)
+               (t nil)))
+        (idx-a -1)
+        (idx-b +1)
+        (t nil))))
+
+  (setq org-agenda-cmp-user-defined #'my/org-agenda-cmp-wait-wip-next)
+
   (unless (bound-and-true-p org-directory)
     (setq org-directory (expand-file-name "~/org")))
 
@@ -1026,15 +1049,16 @@ match afterwards, rather than relying on `save-excursion' or
                                             (org-agenda-sorting-strategy '(time-up category-up priority-down))
                                             (org-agenda-skip-deadline-prewarning-if-scheduled t))
                                           )
-                                         (todo "NEXT"
+                                         (alltodo ""
                                            ((org-agenda-overriding-header "󰒭 Next")
-                                             (org-agenda-sorting-strategy '(priority-down category-up))))
-                                         ;; `alltodo' excludes finished TODO states, so use a tags
-                                         ;; match that includes every heading with a TODO keyword.
-                                         (tags "TODO<>\"\""
-                                           ((org-agenda-overriding-header "󰄬 Completed")
-                                             (org-agenda-skip-function 'my/org-agenda-skip-unless-done-closed-today)
-                                             (org-agenda-sorting-strategy '(category-up priority-down))))
+                                             (org-agenda-skip-function
+                                               (lambda ()
+                                                 (let ((state (org-get-todo-state)))
+                                                   (unless (member state '("WAIT" "WIP" "NEXT"))
+                                                     (save-restriction
+                                                       (widen)
+                                                       (or (outline-next-heading) (point-max)))))))
+                                             (org-agenda-sorting-strategy '(user-defined-up))))
                                          (todo "PROJ"
                                            ((org-agenda-overriding-header "󰉋 Projects")))
                                          (alltodo ""
@@ -1056,12 +1080,11 @@ match afterwards, rather than relying on `save-excursion' or
 
 (use-package org-modern
   :after (org)
-  :hook (org-mode . org-modern-mode)
-  :hook (org-agenda-finalize . org-modern-agenda)
+  ;; Use global mode so org-modern is always on for org buffers
   :config
-  ;; org-startup-indented enables indent-mode, which conflicts with
-  ;; org-modern-hide-stars — disable it to avoid misalignment
-  (setq org-modern-hide-stars nil)
+  (global-org-modern-mode)
+  ;; Custom bullets for headings (comment out to use defaults)
+  (setq org-modern-star '("◉" "○" "✸" "✿" "✤" "✜" "◆" "▶"))
   )
 
 (use-package org-ql
