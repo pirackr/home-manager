@@ -676,8 +676,11 @@ scheduled, so it appears in today's agenda."
 
   ;; Autosort: set the :AUTOSORT: property (to any non-nil value, e.g. "t")
   ;; on a parent heading to have its direct children kept sorted by todo
-  ;; state in the order DONE -> WAIT -> NEXT -> TODO -> (everything else,
-  ;; original order). Whenever completing (or killing) any child leaves
+  ;; state in the order DONE/KILL -> WAIT -> WIP -> NEXT -> TODO ->
+  ;; (everything else, original order); DONE and KILL rank together so
+  ;; finishing or killing a task moves it to the top while preserving its
+  ;; relative order among other DONE/KILL siblings. Whenever completing
+  ;; (or killing) any child leaves
   ;; no NEXT children under such a heading -- whether that child came
   ;; from NEXT, WIP, WAIT, or straight from TODO -- the earliest
   ;; remaining TODO child is promoted to NEXT so there is always one
@@ -685,6 +688,13 @@ scheduled, so it appears in today's agenda."
   ;; those are left alone).
   (defconst my/org-autosort-order '("DONE" "WAIT" "WIP" "NEXT" "TODO")
     "Todo states in the order AUTOSORT headings should be sorted.")
+
+  (defconst my/org-autosort-equivalent-states '(("KILL" . "DONE"))
+    "Alist mapping a todo state to the `my/org-autosort-order' member whose
+rank it should share, for states not themselves listed there. KILL is
+ranked with DONE so both float to the top, and `sort-subr' (used by
+`org-sort-entries') is a stable sort, so their relative order among
+themselves is preserved.")
 
   (defun my/org-autosort-marker-p ()
     "Return non-nil when heading at point has a local :AUTOSORT: property."
@@ -699,9 +709,12 @@ scheduled, so it appears in today's agenda."
           (my/org-autosort-find-marker-parent)))))
 
   (defun my/org-autosort-rank-for-state (state)
-    "Return the sort rank for todo STATE per `my/org-autosort-order'."
-    (or (and state (cl-position state my/org-autosort-order :test #'equal))
-      (length my/org-autosort-order)))
+    "Return the sort rank for todo STATE per `my/org-autosort-order'.
+States present in `my/org-autosort-equivalent-states' share the rank of
+the state they map to instead of getting one of their own."
+    (let ((state (or (cdr (assoc state my/org-autosort-equivalent-states)) state)))
+      (or (and state (cl-position state my/org-autosort-order :test #'equal))
+        (length my/org-autosort-order))))
 
   (defun my/org-autosort-sort-key ()
     "`org-sort-entries' GETKEY-FUNC: rank of the heading at point."
