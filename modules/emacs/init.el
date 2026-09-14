@@ -677,12 +677,12 @@ scheduled, so it appears in today's agenda."
   ;; Autosort: set the :AUTOSORT: property (to any non-nil value, e.g. "t")
   ;; on a parent heading to have its direct children kept sorted by todo
   ;; state in the order DONE -> WAIT -> NEXT -> TODO -> (everything else,
-  ;; original order). When completing a child leaves no NEXT children
-  ;; under such a heading (the usual flow is NEXT -> WIP -> DONE, so the
-  ;; state just before DONE is normally WIP or WAIT rather than NEXT
-  ;; itself), the earliest remaining TODO child is promoted to NEXT so
-  ;; there is always one active NEXT (unless there were already several,
-  ;; in which case those are left alone).
+  ;; original order). Whenever completing (or killing) any child leaves
+  ;; no NEXT children under such a heading -- whether that child came
+  ;; from NEXT, WIP, WAIT, or straight from TODO -- the earliest
+  ;; remaining TODO child is promoted to NEXT so there is always one
+  ;; active NEXT (unless there were already several, in which case
+  ;; those are left alone).
   (defconst my/org-autosort-order '("DONE" "WAIT" "WIP" "NEXT" "TODO")
     "Todo states in the order AUTOSORT headings should be sorted.")
 
@@ -832,7 +832,6 @@ match afterwards, rather than relying on `save-excursion' or
 `org-save-outline-visibility'."
     (when (derived-mode-p 'org-mode)
       (let ((new-state org-state)
-             (old-state org-last-state)
              (buf (current-buffer)))
         (save-excursion
           (org-back-to-heading t)
@@ -844,8 +843,7 @@ match afterwards, rather than relying on `save-excursion' or
                   (when (buffer-live-p buf)
                     (with-current-buffer buf
                       (let ((fold-state (my/org-autosort-capture-fold-state parent-pos)))
-                        (when (and (member old-state '("NEXT" "WIP" "WAIT"))
-                                (member new-state org-done-keywords)
+                        (when (and (member new-state org-done-keywords)
                                 (zerop (my/org-autosort-count-children-in-state parent-pos "NEXT")))
                           (my/org-autosort-promote-first-todo-to-next parent-pos))
                         (my/org-autosort-sort-subtree-at parent-pos)
