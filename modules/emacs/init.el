@@ -677,8 +677,10 @@ scheduled, so it appears in today's agenda."
   ;; Autosort: set the :AUTOSORT: property (to any non-nil value, e.g. "t")
   ;; on a parent heading to have its direct children kept sorted by todo
   ;; state in the order DONE -> WAIT -> NEXT -> TODO -> (everything else,
-  ;; original order). When the last NEXT under such a heading is
-  ;; completed, the earliest remaining TODO child is promoted to NEXT so
+  ;; original order). When completing a child leaves no NEXT children
+  ;; under such a heading (the usual flow is NEXT -> WIP -> DONE, so the
+  ;; state just before DONE is normally WIP or WAIT rather than NEXT
+  ;; itself), the earliest remaining TODO child is promoted to NEXT so
   ;; there is always one active NEXT (unless there were already several,
   ;; in which case those are left alone).
   (defconst my/org-autosort-order '("DONE" "WAIT" "WIP" "NEXT" "TODO")
@@ -842,7 +844,7 @@ match afterwards, rather than relying on `save-excursion' or
                   (when (buffer-live-p buf)
                     (with-current-buffer buf
                       (let ((fold-state (my/org-autosort-capture-fold-state parent-pos)))
-                        (when (and (equal old-state "NEXT")
+                        (when (and (member old-state '("NEXT" "WIP" "WAIT"))
                                 (member new-state org-done-keywords)
                                 (zerop (my/org-autosort-count-children-in-state parent-pos "NEXT")))
                           (my/org-autosort-promote-first-todo-to-next parent-pos))
