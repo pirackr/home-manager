@@ -35,6 +35,7 @@
       pkgs.nixpkgs-fmt
       pkgs.curl
       pkgs.wget
+      pkgs.gh
       pkgs.less
       pkgs.ripgrep
       pkgs.htop
