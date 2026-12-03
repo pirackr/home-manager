@@ -1038,11 +1038,9 @@ match afterwards, rather than relying on `save-excursion' or
   (setq org-agenda-tags-column 0)
   (setq org-agenda-files (my/org-files-up-to-depth org-directory 3))
   (setq org-refile-targets '((org-agenda-files :maxlevel . 3)))
-  (setq org-roam-directory
-    (let ((path "/ssh:org.pirackr.xyz:/data/org-roam"))
-      (if (string-prefix-p "~/" path)
-        (expand-file-name path)
-        path)))
+  ;; org-roam-directory comes from hm-settings.el (modules.emacs.orgRoamDirectory)
+  (unless (bound-and-true-p org-roam-directory)
+    (setq org-roam-directory (expand-file-name "~/org-roam")))
 
   (setq org-outline-path-complete-in-steps nil)         ; Refile in a single go
   (setq org-refile-use-outline-path t)

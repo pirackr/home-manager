@@ -31,6 +31,7 @@
   # environment.
   home.packages = [
       pkgs.fastfetch
+      pkgs.herdr
       pkgs.nix-prefetch-github
       pkgs.nixpkgs-fmt
       pkgs.curl

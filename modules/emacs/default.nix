@@ -32,8 +32,7 @@ in
       type = lib.types.str;
       default = "/ssh:org.pirackr.xyz:/data/org-roam";
       description = ''
-        Org-roam directory used by Emacs.
-        Deprecated: edit `org-roam-directory` in modules/emacs/init.el directly.
+        Org-roam directory used by Emacs (emitted to hm-settings.el).
       '';
     };
   };
@@ -130,6 +129,7 @@ in
       # Per-user Emacs settings generated from users/*.nix.
       ".emacs.d/hm-settings.el".text = ''
         (setq org-directory ${builtins.toJSON config.modules.emacs.orgDirectory})
+        (setq org-roam-directory (expand-file-name ${builtins.toJSON config.modules.emacs.orgRoamDirectory}))
       '';
 
       # Directly editable config: symlinks point into the repo, so edits
