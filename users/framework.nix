@@ -1,7 +1,7 @@
 { config, pkgs, lib, ... }:
 
 {
-  # User-specific configuration for user
+  # User-specific configuration
   # Add any user-specific packages, settings, or overrides here
 
   home.username = "pirackr";

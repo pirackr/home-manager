@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Overview
 
 Home Manager configuration (Nix flakes) for declarative user environments across three targets:
-- `pirackr@work` (aarch64-darwin) — macOS work machine, `/Users/user`
+- `pirackr@work` (aarch64-darwin) — macOS work machine, `/Users/<user>`
 - `pirackr@home` (x86_64-linux) — Linux home machine, Hyprland desktop, `/home/pirackr`
 - `dev@container` (aarch64-linux) — devcontainer profile, `/home/dev`, mounts the host tree at `/mnt/home-manager` via `mkOutOfStoreSymlink`
 

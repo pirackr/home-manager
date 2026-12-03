@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Overview
 
 This is a Home Manager configuration using Nix flakes for declarative user environment management across macOS (darwin) and Linux systems. It supports two user profiles:
-- `pirackr@work` (aarch64-darwin): macOS work machine at /Users/user
+- `pirackr@work` (aarch64-darwin): macOS work machine at /Users/<user>
 - `pirackr@home` (x86_64-linux): Linux home machine at /home/pirackr
 
 ## Building and Testing

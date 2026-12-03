@@ -132,7 +132,7 @@
   #
   # or
   #
-  #  /etc/profiles/per-user/user/etc/profile.d/hm-session-vars.sh
+  #  /etc/profiles/per-user/<user>/etc/profile.d/hm-session-vars.sh
   #
   home.sessionVariables = {
     # EDITOR is now set by vim module
