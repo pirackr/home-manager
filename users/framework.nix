@@ -11,6 +11,7 @@
     gvfs
     xfconf
     firefox
+    libreoffice
     lm_sensors
     doppler
     thunar
